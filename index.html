@@ -1,0 +1,896 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#272825">
+  <meta name="description" content="SiftLine turns trusted information into evidence-backed answers for any accessible form.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23272725'/%3E%3Cpath d='M14 20h36M14 32h23M14 44h15' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='44' r='9' fill='%23d97757'/%3E%3C/svg%3E">
+  <title>SiftLine — Trusted form filling</title>
+  <script>document.documentElement.classList.add(location.pathname==='/app'?'dashboard-mode':'marketing-mode');</script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+    :root{--ink:#17221d;--muted:#728078;--line:#e4eae5;--paper:#f5f8f5;--white:#fff;--green:#b7f36b;--green-dark:#315e27;--forest:#10251b;--forest2:#193728;--red:#bd554e;--amber:#a96c1b;--shadow:0 16px 45px rgba(23,34,29,.07)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:14px 'DM Sans',sans-serif;min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}.sidebar{background:var(--forest);color:#eaf2eb;padding:25px 17px;display:flex;flex-direction:column;gap:30px}.brand{display:flex;align-items:center;gap:11px;padding:0 10px}.brand-mark{width:34px;height:34px;border-radius:11px;background:var(--green);color:#17331d;display:grid;place-items:center;font:800 19px Manrope}    .brand-name{font:800 19px Manrope;letter-spacing:-.7px}.brand-name span{color:var(--green)}.nav-label{font-size:10px;letter-spacing:1.7px;color:#82978a;text-transform:uppercase;padding:0 12px;margin-bottom:8px}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:#bac9bf;text-align:left;padding:12px;border-radius:10px;display:flex;align-items:center;gap:12px;font-weight:600;transition:.2s}.nav button:hover,.nav button.active{background:#254734;color:#fff}.nav button.active .nav-icon{color:var(--green)}.nav-icon{width:18px;text-align:center;font-size:16px}.sidebar-bottom{margin-top:auto;display:grid;gap:14px}.plan-mini{background:#193728;border:1px solid #30513d;border-radius:13px;padding:14px}.plan-mini strong{display:block;font:700 13px Manrope;margin-bottom:6px}.plan-mini p{color:#9aafa1;font-size:11px;line-height:1.5;margin:0 0 12px}.link-button{border:0;background:transparent;color:var(--green);font-weight:700;padding:0;font-size:12px}.account{display:flex;align-items:center;gap:10px;padding:4px 8px}.avatar{width:34px;height:34px;border-radius:50%;background:#335c43;color:var(--green);display:grid;place-items:center;font-weight:800}.account strong{display:block;font-size:12px}.account small{display:block;color:#8ea295;font-size:10px;margin-top:2px}.main{min-width:0;padding:28px 36px 50px;max-width:1600px;width:100%;margin:0 auto}.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:28px}.breadcrumb{font-size:12px;color:var(--muted)}.breadcrumb strong{color:var(--ink)}.top-actions{display:flex;align-items:center;gap:10px}.badge-soft{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:50px;background:#eaf5e7;color:#386b2c;font-size:11px;font-weight:700}.badge-dot{width:7px;height:7px;border-radius:50%;background:#6aad47}.icon-btn{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}.page{display:none}.page.active{display:block}.welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:23px}.eyebrow{font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#688171;margin-bottom:9px}.welcome h1{font:800 clamp(25px,3vw,35px) Manrope;letter-spacing:-1.3px;margin:0}.welcome p{color:var(--muted);margin:8px 0 0;font-size:13px;line-height:1.5}.date-note{color:var(--muted);font-size:11px;white-space:nowrap;padding-bottom:4px}.hero{background:linear-gradient(115deg,#13271d,#244735);border-radius:19px;color:#f4f8f4;padding:25px 28px;position:relative;overflow:hidden;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;min-height:150px;box-shadow:var(--shadow)}.hero:after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(183,243,107,.16);border-radius:50%;right:7%;top:-120px;box-shadow:0 0 0 25px rgba(183,243,107,.035),0 0 0 50px rgba(183,243,107,.025)}.hero-copy{position:relative;z-index:1;max-width:650px}.hero-tag{font-size:10px;color:var(--green);letter-spacing:1.7px;text-transform:uppercase;font-weight:700}.hero h2{font:800 22px Manrope;margin:9px 0 7px;letter-spacing:-.5px}.hero p{color:#b9c9be;line-height:1.55;margin:0;font-size:12px;max-width:600px}.hero-mark{position:relative;z-index:1;width:74px;height:74px;border:1px solid rgba(183,243,107,.35);background:rgba(183,243,107,.08);color:var(--green);border-radius:22px;display:grid;place-items:center;font-size:32px;margin-right:7%}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}.stat{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:15px 17px}.stat-label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}.stat-value{font:800 22px Manrope;margin-top:7px}.stat-hint{font-size:10px;color:var(--muted);margin-top:3px}.workspace-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:17px;align-items:stretch}.card{background:var(--white);border:1px solid var(--line);border-radius:15px;box-shadow:0 5px 18px rgba(23,34,29,.025);min-width:0}.card-pad{padding:20px}.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}.card-title{font:800 15px Manrope;letter-spacing:-.2px}.card-sub{font-size:11px;color:var(--muted);line-height:1.5;margin-top:4px}.step-pill{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;border-radius:8px;background:#edf6e9;color:#4e7b38;font-weight:800;font-size:11px}.upload-zone{border:1.5px dashed #cbd9cd;border-radius:13px;background:#fbfdfb;text-align:center;padding:22px 14px;transition:.2s;cursor:pointer}.upload-zone.drag{border-color:#70a34a;background:#f4faef}.upload-icon{width:39px;height:39px;border-radius:12px;background:#eaf5e7;color:#4c7d38;display:grid;place-items:center;margin:0 auto 11px;font-size:19px}.upload-zone strong{display:block;font:700 12px Manrope}.upload-zone p{font-size:10px;color:var(--muted);margin:6px 0 12px}.button{border:0;border-radius:9px;padding:10px 15px;font-size:11px;font-weight:800;letter-spacing:.2px;transition:.2s}.button-primary{background:var(--forest);color:#fff}.button-primary:hover{background:#28503a;transform:translateY(-1px)}.button-lime{background:var(--green);color:#18321d}.button-lime:hover{background:#a9e85c}.button-light{background:#f0f4f0;color:#33433a}.button-outline{background:#fff;border:1px solid var(--line);color:var(--ink)}.button-danger{background:#fbefed;color:#a54842}.button-full{width:100%}.file-list{display:grid;gap:7px;margin-top:13px}.file-item{display:flex;align-items:center;gap:10px;padding:9px 10px;background:#f8faf8;border-radius:9px}.file-symbol{width:30px;height:30px;border-radius:8px;background:#e8eee8;color:#55735b;display:grid;place-items:center;font-size:10px;font-weight:800;text-transform:uppercase}.file-meta{min-width:0;flex:1}.file-meta strong{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file-meta small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.delete-doc{border:0;background:transparent;color:#9aaba0;font-size:15px;padding:5px}.empty-small{font-size:10px;color:#8a998f;text-align:center;padding:8px}.url-label{display:block;font-size:10px;font-weight:700;color:#697a70;letter-spacing:1px;text-transform:uppercase;margin:16px 0 7px}.url-input,.auth-input,.profile-editor, .answer-input{width:100%;border:1px solid #dfe7df;background:#fff;border-radius:9px;padding:12px 13px;color:var(--ink);outline:none;transition:.18s}.url-input:focus,.auth-input:focus,.profile-editor:focus,.answer-input:focus{border-color:#80aa62;box-shadow:0 0 0 3px rgba(128,170,98,.12)}.url-input{font-size:12px}.scan-row{display:flex;gap:9px;margin-top:12px}.scan-row .button{white-space:nowrap}.hint-line{font-size:10px;color:var(--muted);line-height:1.5;margin-top:12px}.privacy-note{display:flex;gap:8px;align-items:flex-start;background:#f5f8f4;color:#69796e;border-radius:9px;padding:10px;margin-top:14px;font-size:10px;line-height:1.5}.privacy-note span{color:#63834a}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:24px 0 12px}.section-heading h2{font:800 17px Manrope;margin:0}.section-heading p{font-size:11px;color:var(--muted);margin:5px 0 0}.profile-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.profile-item{padding:13px;background:#f7faf7;border-radius:10px;min-width:0}.profile-item small{display:block;color:var(--muted);font-size:9px;letter-spacing:.8px;text-transform:uppercase}.profile-item strong{display:block;font-size:11px;margin-top:6px;overflow-wrap:anywhere}.activity{margin-top:22px}.activity-row{display:flex;align-items:center;gap:10px;border-top:1px solid #edf1ed;padding:11px 0;font-size:11px}.activity-dot{width:7px;height:7px;border-radius:50%;background:#88b65e}.activity-row span{color:var(--muted);margin-left:auto;font-size:10px}.form-review{margin-top:22px;display:none}.form-review.show{display:block}.review-top{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px 20px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:14px}.review-title{font:800 15px Manrope}.review-status{font-size:10px;color:#547e43;margin-top:4px}.review-actions{display:flex;gap:8px;flex-wrap:wrap}.question-list{display:grid;gap:10px}.question-card{padding:17px 18px;background:#fff;border:1px solid var(--line);border-radius:13px}.question-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.question-title{font-weight:700;font-size:12px;line-height:1.5}.required{font-size:9px;color:#b35b51;margin-left:5px}.confidence{font-size:9px;font-weight:700;border-radius:20px;background:#eef5e9;color:#527c3c;padding:5px 8px;white-space:nowrap}.confidence.low{background:#fff4e6;color:#9b681d}.question-source{font-size:10px;color:#819087;margin:6px 0 11px}.answer-input{font-size:12px;resize:vertical;min-height:40px}.option-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.option-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:10px;color:#4d5b52}.option-pill input{accent-color:#426b35}.form-footer{display:flex;justify-content:space-between;align-items:center;gap:15px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px 18px;margin-top:12px}.form-footer p{font-size:10px;color:var(--muted);line-height:1.5;margin:0;max-width:500px}.form-footer-actions{display:flex;gap:8px;flex-wrap:wrap}.notice{padding:11px 13px;border-radius:9px;font-size:11px;line-height:1.5;margin:12px 0;display:none}.notice.show{display:block}.notice.error{background:#fff0ee;color:#984840;border:1px solid #f2d5d0}.notice.success{background:#eef8e8;color:#3d6d30;border:1px solid #d8eacd}.notice.info{background:#edf4fa;color:#416381;border:1px solid #d8e6f0}.tab-heading{margin-bottom:20px}.tab-heading h1{font:800 28px Manrope;margin:0;letter-spacing:-1px}.tab-heading p{font-size:12px;color:var(--muted);margin:8px 0 0}.profile-layout{display:grid;grid-template-columns:1fr .72fr;gap:16px}.profile-editor{min-height:450px;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}.evidence-list{display:grid;gap:9px;max-height:500px;overflow:auto}.evidence-item{padding:12px;border:1px solid var(--line);border-radius:10px}.evidence-item strong{font-size:11px;display:block}.evidence-item p{font-size:10px;color:var(--muted);line-height:1.5;margin:6px 0}.evidence-item small{font-size:9px;color:#709252}.plans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.plan-card{padding:22px;background:#fff;border:1px solid var(--line);border-radius:15px;position:relative}.plan-card.featured{border:1.5px solid #8dbb5d;box-shadow:0 10px 30px rgba(87,130,53,.09)}.plan-card h3{font:800 16px Manrope;margin:0}.plan-price{font:800 26px Manrope;margin:17px 0 5px}.plan-price small{font:500 10px 'DM Sans';color:var(--muted)}.plan-card p{color:var(--muted);font-size:11px;line-height:1.6;min-height:35px}.plan-card ul{padding-left:17px;color:#526157;font-size:11px;line-height:2.2;margin:18px 0 23px}.plan-current{position:absolute;right:15px;top:15px;background:#eef7e8;color:#557c3c;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:800}.footnote{font-size:10px;color:var(--muted);line-height:1.6;margin-top:18px}.footer{margin-top:35px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;color:#8a968e;font-size:10px}.toast{position:fixed;right:22px;bottom:22px;z-index:30;max-width:min(380px,calc(100vw - 44px));padding:13px 16px;background:#172a1e;color:#fff;border-radius:10px;box-shadow:var(--shadow);font-size:12px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.25s}.toast.show{opacity:1;transform:translateY(0)}.modal-backdrop{position:fixed;inset:0;background:rgba(9,20,13,.65);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}.modal-backdrop.show{display:flex}.auth-modal{background:#fff;border-radius:17px;padding:25px;width:min(420px,100%);box-shadow:0 24px 80px rgba(0,0,0,.2)}.auth-logo{font:800 22px Manrope;margin-bottom:6px}.auth-logo span{color:#5b8e37}.auth-modal h2{font:800 20px Manrope;margin:20px 0 6px}.auth-modal>p{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 18px}.auth-form{display:grid;gap:11px}.auth-form label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#617068}.auth-input{font-size:12px}.auth-switch{font-size:11px;color:var(--muted);margin-top:16px;text-align:center}.auth-switch button{background:none;border:0;color:#477c37;font-weight:800}.auth-close{float:right;border:0;background:#f3f6f3;width:29px;height:29px;border-radius:50%;font-size:17px;color:#5c6b61}.hidden{display:none!important}
+    /* SiftLine refined SaaS system */
+    :root{
+      --ink:#20201e;--muted:#777773;--line:#e8e6df;--paper:#f7f7f3;--white:#fff;
+      --accent:#d97757;--accent-dark:#b95d40;--green:#b7df9a;--forest:#262724;--forest2:#34352f;
+      --shadow:0 10px 34px rgba(32,32,30,.055)
+    }
+    body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--paper)}
+    .app-shell{grid-template-columns:232px minmax(0,1fr)}
+    .sidebar{background:#272825;color:#f7f7f2;padding:22px 14px;border-right:1px solid #343531}
+    .brand{height:42px;padding:0 8px}
+    .brand-mark{width:36px;height:36px;border-radius:11px;background:#e8e6df;color:#292a27;font:800 16px Manrope;position:relative}
+    .brand-mark:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:var(--accent);right:-2px;bottom:-2px;border:2px solid #272825}
+    .brand-name{font:800 16px Manrope;letter-spacing:-.35px}.brand-name span{color:#f1a589}
+    .nav-label{padding:0 10px;color:#858780}
+    .nav button{border-radius:9px;padding:10px 11px;color:#aaada6;font-size:12px}
+    .nav button:hover{background:#343530;color:#fff}.nav button.active{background:#3b3c36;color:#fff;box-shadow:inset 3px 0 #d97757}
+    .nav-icon{font-size:14px;width:17px;color:#858980}.nav button.active .nav-icon{color:#f1a589}
+    .plan-mini{background:#30312d;border-color:#41423c;border-radius:12px}.plan-mini strong{font-size:12px}.plan-mini p{color:#aaada6}.link-button{color:#f1a589}
+    .avatar{background:#48493f;color:#f1a589}.account small{color:#9da097}
+    .main{max-width:none;padding:24px 34px 42px}
+    .topbar{height:42px;margin-bottom:22px}.breadcrumb{font-size:12px}.top-actions{gap:8px}
+    .badge-soft{background:#eeefe8;color:#5e6257;border:1px solid #e4e5dc}.badge-dot{background:#86a86e}
+    .icon-btn{width:38px;height:38px;border-radius:10px;border-color:var(--line);box-shadow:0 2px 8px rgba(32,32,30,.03)}
+    .welcome{margin-bottom:18px}.eyebrow{color:#898a82}.welcome h1{font-size:30px;letter-spacing:-1.15px}.welcome p{max-width:650px}
+    .hero{background:#30312d;border-radius:16px;min-height:138px;padding:22px 26px;margin-bottom:14px;box-shadow:var(--shadow)}
+    .hero:after{border-color:rgba(217,119,87,.18);box-shadow:0 0 0 28px rgba(217,119,87,.025),0 0 0 56px rgba(217,119,87,.018)}
+    .hero-tag{color:#f1a589}.hero h2{font-size:20px}.hero p{color:#bfc0b7}.hero-mark{width:62px;height:62px;border-radius:18px;border-color:rgba(241,165,137,.28);background:rgba(241,165,137,.08);color:#f1a589;margin-right:5%}
+    .stats{gap:10px;margin-bottom:16px}.stat{border-radius:12px;padding:13px 15px}.stat-value{font-size:20px}.stat-label{color:#8a8b84}
+    .workspace-grid{grid-template-columns:1.06fr .94fr;gap:12px}.card{border-radius:13px;border-color:var(--line);box-shadow:0 4px 18px rgba(32,32,30,.025)}.card-pad{padding:18px}
+    .card-head{margin-bottom:12px}.card-title{font-size:14px}.card-sub{color:#858680}
+    .step-pill{min-width:28px;height:28px;border-radius:8px;background:#f0eee7;color:#77786f}
+    .upload-zone{padding:16px 12px;border-radius:12px;background:#fbfbf8}.upload-zone.drag{border-color:var(--accent);background:#fdf7f3}.upload-icon{width:36px;height:36px;border-radius:10px;background:#f1ede6;color:#a76a53;margin-bottom:8px}
+    .button{border-radius:8px;padding:9px 13px;font-size:11px}.button-primary{background:#292a27}.button-primary:hover{background:#41423d}.button-lime{background:#dbe8cb;color:#3e4c32}.button-lime:hover{background:#cfdfbb}.button-light{background:#f1f1ec;color:#484943}.button-outline{border-color:#dedfd7}
+    .url-input,.auth-input,.profile-editor,.answer-input{border-radius:8px;border-color:#dedfd7}.url-input:focus,.auth-input:focus,.profile-editor:focus,.answer-input:focus{border-color:#b9a393;box-shadow:0 0 0 3px rgba(217,119,87,.09)}
+    .scan-row{margin-top:10px}.privacy-note{background:#f7f7f2;color:#777a72;border:1px solid #ecece5}.privacy-note span{color:#8da379}
+    .section-heading{margin:20px 0 10px}.section-heading h2{font-size:16px}.profile-item{background:#fafaf7;border:1px solid #efefe8;border-radius:9px}
+    .activity-row{padding:10px 0}.activity-dot{background:#d97757}
+    .form-review{margin-top:18px}.question-card{border-radius:12px}.confidence{background:#edf2e7;color:#667d54}.confidence.low{background:#fbf0e8;color:#a66a4d}
+    .tab-heading h1{font-size:27px}.profile-editor{background:#fbfbf8}.evidence-item{border-radius:9px}
+    .plan-card{border-radius:13px}.plan-card.featured{border-color:#d97757;box-shadow:0 10px 30px rgba(217,119,87,.08)}.plan-current{background:#f8eee8;color:#a85f45}
+    .auth-modal{border-radius:16px}.auth-logo span{color:#d97757}.auth-modal h2{letter-spacing:-.5px}.auth-modal>p{color:#777773}.auth-close{background:#f1f1ec}
+    .toast{background:#292a27;border:1px solid #454640}
+    @keyframes fs-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    @keyframes fs-pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,119,87,.18)}50%{box-shadow:0 0 0 6px rgba(217,119,87,0)}}
+    .page.active>.welcome,.page.active>.tab-heading{animation:fs-enter .42s ease-out both}
+    .hero,.stats,.workspace-grid,.profile-layout,.plans-grid,.library-grid,.activity-layout{animation:fs-enter .48s ease-out both}
+    .hero:before{content:"";position:absolute;left:-90px;bottom:-120px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(241,165,137,.11),transparent 68%);pointer-events:none}
+    .brand-mark{overflow:hidden;background:linear-gradient(135deg,#f6f4ec,#dddacb)}.brand-mark svg{width:23px;height:23px;stroke:#30312d;stroke-width:1.7}.brand-mark:after{background:#d97757;animation:fs-pulse 2.8s ease-in-out infinite}
+    .auth-logo-mark{display:inline-grid;width:30px;height:30px;place-items:center;border-radius:9px;background:#f0eee7;margin-right:7px;vertical-align:-8px}.auth-logo-mark svg{width:19px;height:19px;stroke:#30312d;stroke-width:1.8}
+    .product-tag{display:inline-flex;align-items:center;gap:7px;border:1px solid #e4e5dc;background:#f9f9f5;border-radius:30px;padding:7px 10px;font-size:10px;font-weight:800;color:#73766d}.product-tag i{width:6px;height:6px;border-radius:50%;background:#d97757}
+    .library-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.library-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;transition:.2s}.library-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:#dad8cd}.library-icon{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#f1f0e8;color:#9b604b;font-size:18px;margin-bottom:13px}.library-card h3{font:800 14px Manrope;margin:0 0 7px}.library-card p{font-size:11px;line-height:1.55;color:var(--muted);margin:0 0 14px}.library-meta{display:flex;justify-content:space-between;align-items:center;color:#898b82;font-size:9px}.library-meta strong{color:#65685f}
+    .activity-layout{display:grid;grid-template-columns:1fr 280px;gap:12px}.timeline{background:#fff;border:1px solid var(--line);border-radius:13px;padding:4px 18px}.timeline-row{display:flex;gap:12px;padding:15px 0;border-bottom:1px solid #efefe9}.timeline-row:last-child{border:0}.timeline-icon{width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#f1f0e8;display:grid;place-items:center;color:#9b604b}.timeline-body{min-width:0}.timeline-body strong{display:block;font-size:12px}.timeline-body p{margin:5px 0 0;color:var(--muted);font-size:10px}.timeline-body small{display:block;margin-top:6px;color:#9a9b93;font-size:9px}.usage-panel{background:#30312d;border-radius:13px;color:#fff;padding:18px}.usage-panel h3{font:800 14px Manrope;margin:0}.usage-ring{width:92px;height:92px;border-radius:50%;margin:18px auto;display:grid;place-items:center;background:radial-gradient(circle,#30312d 58%,transparent 60%),conic-gradient(#e29a80 0 38%,#484942 38% 100%);font:800 19px Manrope}.usage-panel p{color:#bfc0b7;font-size:10px;line-height:1.5}.workspace-switcher{display:flex;gap:8px;margin-bottom:14px}.workspace-chip{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px 10px;font-size:10px;font-weight:800;color:#77796f}.workspace-chip.active{border-color:#d97757;color:#9b604b;background:#fcf7f4}
+    @keyframes fs-shimmer{0%{transform:translateX(-140%) rotate(10deg)}100%{transform:translateX(260%) rotate(10deg)}}
+    @keyframes fs-scan{0%,100%{transform:translateY(-4px);opacity:.35}50%{transform:translateY(22px);opacity:1}}
+    @keyframes fs-pop{0%{opacity:0;transform:scale(.96) translateY(6px)}100%{opacity:1;transform:none}}
+    @keyframes fs-drift{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(8px,-5px,0)}}
+    @keyframes fs-progress{from{width:0}to{width:var(--progress)}}
+    .topbar{position:relative}.command-trigger{height:38px;min-width:178px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#888b82;display:flex;align-items:center;justify-content:space-between;padding:0 9px 0 12px;font-size:10px;box-shadow:0 2px 8px rgba(32,32,30,.03);transition:.18s}.command-trigger:hover{border-color:#d3d3c9;color:#55584f;transform:translateY(-1px)}.command-trigger kbd{font:700 9px Manrope;border:1px solid #e4e5dc;border-bottom-width:2px;border-radius:5px;padding:3px 5px;background:#f7f7f3;color:#77796f}
+    .top-actions{margin-left:auto}.topbar-tools{display:flex;align-items:center;gap:8px}
+    .setup-rail{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:13px;margin:-8px 0 16px;padding:9px 12px;border:1px solid #e9e9e1;border-radius:11px;background:rgba(255,255,255,.78);backdrop-filter:blur(12px)}.setup-copy{display:flex;align-items:center;gap:8px;white-space:nowrap}.setup-copy strong{font-size:10px}.setup-copy span{color:#8b8d84;font-size:9px}.setup-track{height:4px;border-radius:20px;background:#efefe8;overflow:hidden}.setup-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#d97757,#eab097);width:var(--progress);animation:fs-progress .8s cubic-bezier(.2,.8,.2,1) both}.setup-steps{display:flex;gap:4px}.setup-step{width:7px;height:7px;border-radius:50%;background:#dedfd6}.setup-step.done{background:#d97757}.setup-step.current{animation:fs-pulse 2s infinite}
+    .background-task-status{display:none;align-items:center;gap:7px;max-width:210px;border:1px solid #dfe8dc;border-radius:9px;background:#f4f8f1;color:#49683d;padding:8px 10px;font-size:10px;font-weight:700;text-align:left}.background-task-status.show{display:flex}.background-task-status:before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#80a95f}.background-task-list{display:grid;gap:7px;margin-top:12px}.background-task-item{padding:10px 11px;border:1px solid #e8eee7;border-radius:10px;background:#fbfcfa}.background-task-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.background-task-head strong{font-size:10px}.background-task-head span{font-size:9px;font-weight:700;color:#66834f}.background-task-item p{margin:5px 0 0;color:#7a8178;font-size:9px;line-height:1.45}.background-task-progress{height:4px;margin-top:8px;border-radius:4px;background:#e9eee7;overflow:hidden}.background-task-progress i{display:block;height:100%;border-radius:inherit;background:#88ae68;transition:width .25s ease}@media(max-width:780px){.background-task-status{max-width:145px;padding:7px 8px;font-size:9px}}
+    .quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}.quick-action{min-height:62px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;padding:11px 12px;display:flex;align-items:center;gap:10px;color:var(--ink);transition:.22s cubic-bezier(.2,.8,.2,1)}.quick-action:hover{border-color:#cbcbbb;transform:translateY(-3px);box-shadow:0 10px 24px rgba(32,32,30,.06)}.quick-icon{width:36px;height:36px;border-radius:10px;background:#f1f0e8;display:grid;place-items:center;color:#9b604b;font-size:16px;transition:.22s}.quick-action:hover .quick-icon{transform:rotate(-5deg) scale(1.05);background:#f6ebe5}.quick-action strong{display:block;font-size:11px}.quick-action small{display:block;margin-top:4px;color:#8b8d84;font-size:9px}
+    .hero-mark{animation:fs-drift 5s ease-in-out infinite}.hero-mark:before{content:"";position:absolute;width:18px;height:18px;border:1px solid rgba(241,165,137,.42);border-radius:50%;right:-7px;top:-7px}.hero-mark:after{animation:fs-pulse 3s ease-in-out infinite}
+    .scan-state{position:relative}.scan-state.scanning{overflow:hidden}.scan-state.scanning:after{content:"";position:absolute;left:0;right:0;top:20%;height:1px;background:linear-gradient(90deg,transparent,rgba(217,119,87,.9),transparent);box-shadow:0 0 12px rgba(217,119,87,.5);animation:fs-scan 1.25s ease-in-out infinite;pointer-events:none}.scan-state.scanning .button-primary{background:#9b604b}
+    .button{position:relative;overflow:hidden}.button:not(:disabled):after{content:"";position:absolute;width:36px;height:120px;top:-38px;left:-70px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:rotate(10deg)}.button:not(:disabled):hover:after{animation:fs-shimmer .7s ease-out}
+    .stat{transition:.22s}.stat:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(32,32,30,.055);border-color:#dcded3}.stat-value{transition:.25s}.stat:hover .stat-value{color:#9b604b}
+    .question-card{animation:fs-pop .32s ease-out both}.question-card:nth-child(2){animation-delay:.04s}.question-card:nth-child(3){animation-delay:.08s}.question-card:nth-child(4){animation-delay:.12s}
+    .toast{transform:translateY(18px) scale(.96)}.toast.show{transform:none}
+    .command-backdrop{position:fixed;inset:0;z-index:70;background:rgba(20,21,18,.42);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding-top:min(18vh,180px)}.command-backdrop.show{display:flex}.command-palette{width:min(520px,calc(100vw - 28px));border:1px solid rgba(255,255,255,.6);border-radius:16px;background:#fff;box-shadow:0 26px 90px rgba(20,21,18,.24);overflow:hidden;animation:fs-pop .18s ease-out}.command-search-wrap{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #ededE6}.command-search-wrap span{color:#9b604b}.command-search{border:0;outline:0;width:100%;font-size:13px;color:#272825}.command-list{padding:7px}.command-item{width:100%;border:0;border-radius:9px;background:transparent;padding:10px 11px;display:flex;align-items:center;justify-content:space-between;text-align:left;color:#44473f}.command-item:hover,.command-item.selected{background:#f4f3ed}.command-item strong{font-size:11px}.command-item small{color:#9a9b93;font-size:9px}.command-foot{display:flex;justify-content:space-between;border-top:1px solid #ededE6;padding:9px 12px;color:#9a9b93;font-size:9px}
+    .live-status{height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 10px;display:flex;align-items:center;gap:7px;font-size:9px;font-weight:800;color:#77796f}.live-status i{width:7px;height:7px;border-radius:50%;background:#86a86e;box-shadow:0 0 0 3px #edf4e8}
+    @keyframes sl-mark-filter{0%,100%{transform:translateY(0);opacity:.72}50%{transform:translateY(2.5px);opacity:1}}
+    @keyframes sl-mark-signal{0%,100%{transform:scale(.82);opacity:.55}50%{transform:scale(1);opacity:1}}
+    @keyframes sl-wordmark{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+    .brand{gap:10px}.brand-mark{width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:#1f201e;box-shadow:inset 0 1px rgba(255,255,255,.08)}.brand-mark svg{width:27px;height:27px}.brand-mark .sift-rail{stroke:#f7f7f2;stroke-width:1.7;stroke-linecap:round}.brand-mark .sift-rail.mid{animation:sl-mark-filter 2.4s ease-in-out infinite}.brand-mark .sift-signal{fill:#d97757;transform-origin:center;animation:sl-mark-signal 2.4s ease-in-out infinite}.brand-mark:after{display:none}
+    .brand-name{font:750 18px Manrope;letter-spacing:-.65px;animation:sl-wordmark .5s ease-out both}.brand-name span{color:#f1a589}
+    .auth-logo-mark{width:34px;height:34px;background:#2a2b28;border:1px solid #3a3b35}.auth-logo-mark svg{width:25px;height:25px}.auth-logo-mark .sift-rail{stroke:#fff;stroke-width:1.7;stroke-linecap:round}.auth-logo-mark .sift-signal{fill:#d97757}.auth-logo span:not(.auth-logo-mark){color:#d97757}.auth-logo-mark:after{display:none}
+    .dashboard-mode #landing-page{display:none}.marketing-mode .app-shell{display:none!important}.marketing-mode #landing-page{display:block}
+    .landing{--l-ink:#262724;--l-muted:#77786f;--l-paper:#f8f7f2;--l-coral:#da7959;--l-line:#e8e5dc;background:var(--l-paper);color:var(--l-ink);min-height:100vh;overflow:hidden}
+    .land-wrap{width:min(1160px,calc(100% - 48px));margin:0 auto}
+    .land-nav{height:76px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:5}
+    .land-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}.land-logo{width:36px;height:36px;border-radius:12px;background:#272825;display:grid;place-items:center;box-shadow:inset 0 1px rgba(255,255,255,.1)}.land-logo svg{width:26px;height:26px}.land-logo .sift-rail{stroke:#fff;stroke-width:1.7;stroke-linecap:round}.land-logo .sift-signal{fill:#da7959}.land-word{font:800 18px Manrope;letter-spacing:-.7px}.land-word span{color:var(--l-coral)}
+    .land-links{display:flex;align-items:center;gap:27px}.land-links a{font-size:11px;color:#686a62;text-decoration:none;transition:color .2s}.land-links a:hover{color:var(--l-coral)}.land-nav-actions{display:flex;align-items:center;gap:10px}.land-login{border:0;background:transparent;padding:10px;color:#4f514b;font-size:11px;font-weight:700;text-decoration:none}    .land-cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:9px;background:#292a27;color:#fff;text-decoration:none;font-size:11px;font-weight:800;padding:12px 16px;box-shadow:0 6px 15px rgba(39,40,37,.12);transition:transform .2s,box-shadow .2s,background .2s}.land-cta:hover{background:#44453f;transform:translateY(-2px);box-shadow:0 10px 24px rgba(39,40,37,.16)}.land-cta:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none}.land-cta.secondary{background:#fff;color:#34352f;border:1px solid var(--l-line);box-shadow:none}.land-cta.secondary:hover{border-color:#d5cfc2;background:#fcfbf7}
+    .land-hero{position:relative;padding:70px 0 78px;min-height:540px;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:55px;isolation:isolate}.land-hero:before{content:"";position:absolute;z-index:-1;inset:-10px -12vw 0;background:radial-gradient(ellipse at 68% 46%,rgba(228,185,158,.18),transparent 36%),radial-gradient(ellipse at 8% 74%,rgba(220,218,199,.27),transparent 32%);pointer-events:none}
+    .land-orbit{position:absolute;z-index:-1;right:-100px;top:-25px;width:590px;height:590px;pointer-events:none;opacity:.72}.land-orbit:before,.land-orbit:after{content:"";position:absolute;inset:8%;border:1px solid rgba(185,147,123,.2);border-radius:50%;animation:land-orbit 36s linear infinite}.land-orbit:after{inset:20%;border-style:dashed;border-color:rgba(185,147,123,.16);animation-direction:reverse;animation-duration:52s}.land-orbit-core{position:absolute;inset:32%;border-radius:50%;background:radial-gradient(circle at 38% 36%,rgba(224,154,120,.2),rgba(224,154,120,.025) 65%,transparent 66%);animation:land-breathe 7s ease-in-out infinite}
+    .land-orbit-dot{position:absolute;width:9px;height:9px;left:19%;top:21%;border-radius:50%;background:#d97757;box-shadow:0 0 0 7px rgba(217,119,87,.09);animation:land-float 5s ease-in-out infinite}.land-orbit-dot.two{left:auto;top:auto;right:17%;bottom:22%;width:6px;height:6px;background:#859578;animation-delay:-2.3s}
+    .land-copy{max-width:560px;position:relative;z-index:2}.land-kicker{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #e8e2d7;border-radius:30px;background:rgba(255,255,255,.72);font-size:9px;font-weight:800;letter-spacing:.8px;color:#77766d;text-transform:uppercase}.land-kicker i{width:6px;height:6px;border-radius:50%;background:var(--l-coral);box-shadow:0 0 0 4px rgba(217,119,87,.11)}
+    .land-copy h1{font:700 clamp(42px,5.7vw,72px)/1.04 Manrope;letter-spacing:-3.6px;margin:22px 0 18px;max-width:650px}.land-copy h1 em{font-style:normal;color:var(--l-coral)}.land-copy>p{font-size:15px;line-height:1.75;color:#77786f;max-width:500px;margin:0}.land-actions{display:flex;gap:10px;align-items:center;margin-top:27px}.land-proof{display:flex;align-items:center;gap:9px;margin-top:21px;color:#888980;font-size:10px}.land-proof svg{width:15px;height:15px;color:#849875}
+    .land-demo{position:relative;z-index:2;padding:25px;border:1px solid rgba(255,255,255,.82);border-radius:20px;background:rgba(255,255,255,.78);box-shadow:0 28px 75px rgba(54,48,38,.10);backdrop-filter:blur(16px);transform:rotate(1.2deg);animation:land-card-enter .85s cubic-bezier(.2,.8,.2,1) .18s both,land-card-float 8s ease-in-out 1.1s infinite}
+    .demo-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #eeece5}.demo-heading{font:800 12px Manrope}.demo-heading small{display:block;font:500 9px 'DM Sans';color:#92938a;margin-top:4px}.demo-status{display:flex;align-items:center;gap:6px;color:#77836d;font-size:9px;font-weight:700}.demo-status i{width:6px;height:6px;border-radius:50%;background:#8aa378}
+    .demo-step{display:flex;align-items:center;gap:10px;margin:18px 0 13px}.demo-step-num{width:23px;height:23px;border-radius:7px;background:#f3eee6;color:#9e7259;display:grid;place-items:center;font-size:9px;font-weight:800}.demo-step strong{font-size:10px}.demo-step small{display:block;color:#9b9b93;font-size:9px;margin-top:3px}
+    .demo-field{display:flex;align-items:center;gap:9px;border:1px solid #eeede6;border-radius:10px;background:#fff;padding:11px;margin:8px 0;animation:land-field-in .6s ease both}.demo-field:nth-of-type(3){animation-delay:.45s}.demo-field:nth-of-type(4){animation-delay:.62s}.demo-label{flex:1;min-width:0}.demo-label small{display:block;color:#92938a;font-size:8px;text-transform:uppercase;letter-spacing:.7px}.demo-label strong{display:block;margin-top:5px;font-size:10px;font-weight:700}.demo-match{border-radius:30px;padding:5px 7px;background:#eff3ea;color:#6b8160;font-size:8px;font-weight:800;white-space:nowrap}.demo-match.review{background:#f8efe9;color:#a87458}.demo-source{display:flex;align-items:center;gap:8px;margin-top:15px;padding:10px 11px;background:#f7f6f0;border-radius:9px;color:#74766c;font-size:9px}.demo-source b{color:#8a9b79}.demo-footer{display:flex;justify-content:space-between;align-items:center;margin-top:17px}.demo-footer span{font-size:9px;color:#898b81}.demo-fill{border:0;border-radius:7px;padding:8px 10px;background:#292a27;color:#fff;font-size:9px;font-weight:800}
+    .land-scroll{display:flex;align-items:center;justify-content:center;gap:8px;color:#aaa99e;font-size:9px;padding-bottom:24px}.land-scroll i{width:1px;height:22px;background:#d9d4c8;animation:land-scroll 1.7s ease-in-out infinite}
+    .land-section{padding:90px 0}.land-section.tinted{background:#f0efe8}.land-section-heading{max-width:650px;margin-bottom:38px}.land-section-heading .land-kicker{background:rgba(255,255,255,.68)}.land-section-heading h2{font:700 clamp(29px,4vw,46px)/1.12 Manrope;letter-spacing:-1.9px;margin:16px 0 12px}.land-section-heading p{color:#77786f;font-size:13px;line-height:1.7;margin:0;max-width:580px}
+    .land-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.land-card{position:relative;overflow:hidden;padding:22px;border:1px solid #e8e6de;border-radius:14px;background:rgba(255,255,255,.8);min-height:188px;transition:transform .25s,box-shadow .25s,border-color .25s}.land-card:hover{transform:translateY(-5px);box-shadow:0 16px 38px rgba(47,45,38,.07);border-color:#dad5c9}.land-card-icon{width:37px;height:37px;border-radius:11px;display:grid;place-items:center;background:#f2eee7;color:#a96e55;font-size:16px}.land-card h3{font:800 14px Manrope;margin:17px 0 8px}.land-card p{font-size:11px;line-height:1.65;color:#7e7f77;margin:0}.land-card .land-card-note{display:inline-block;margin-top:12px;color:#9a785f;font-size:9px;font-weight:800}
+    .land-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:flow}.land-flow-item{position:relative;padding:22px 18px;border:1px solid #e8e6de;border-radius:13px;background:#fff;counter-increment:flow}.land-flow-item:before{content:"0" counter(flow);display:block;font:800 10px Manrope;color:#d17a5b;margin-bottom:26px}.land-flow-item:not(:last-child):after{content:"";position:absolute;right:-13px;top:31px;width:14px;height:1px;background:#d8d4ca}.land-flow-item h3{font:800 13px Manrope;margin:0 0 7px}.land-flow-item p{font-size:10px;line-height:1.55;color:#82837a;margin:0}
+    .land-boundaries{display:grid;grid-template-columns:1fr 1fr;gap:14px}.land-boundary{border-radius:14px;padding:22px;border:1px solid #e7e5dd;background:#fff}.land-boundary h3{display:flex;align-items:center;gap:9px;font:800 13px Manrope;margin:0 0 15px}.land-boundary h3 i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:#eff3ea;color:#778e68;font-style:normal}.land-boundary.manual h3 i{background:#f7eee8;color:#ae795c}.land-boundary ul{list-style:none;padding:0;margin:0;display:grid;gap:11px}.land-boundary li{font-size:10px;color:#77786f;line-height:1.5;padding-left:17px;position:relative}.land-boundary li:before{content:"";position:absolute;left:1px;top:5px;width:6px;height:6px;border-radius:50%;background:#8da27d}.land-boundary.manual li:before{background:#d29a78}
+    .land-pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.land-price-card{padding:23px;border:1px solid #e6e4dc;border-radius:14px;background:#fff}.land-price-card.featured{border-color:#d9ab95;box-shadow:0 12px 34px rgba(169,110,85,.09)}.land-price-card h3{font:800 14px Manrope;margin:0}.land-price{font:800 27px Manrope;letter-spacing:-1px;margin:16px 0 4px}.land-price small{font:500 10px 'DM Sans';letter-spacing:0;color:#888980}.land-price-copy{color:#7d7e76;font-size:10px;line-height:1.5;min-height:31px}.land-price-card ul{list-style:none;display:grid;gap:10px;margin:20px 0;padding:0}.land-price-card li{font-size:10px;color:#686a62;display:flex;gap:8px}.land-price-card li:before{content:"✓";color:#839876;font-weight:800}.land-price-card .land-cta{width:100%;margin-top:5px}.land-price-note{margin-top:15px;color:#8c8d85;font-size:9px;line-height:1.6}
+    .land-privacy{display:grid;grid-template-columns:1fr auto;align-items:center;gap:35px;padding:31px;border-radius:16px;background:#292a27;color:#f5f4ed}.land-privacy h2{font:700 25px/1.2 Manrope;letter-spacing:-.8px;margin:0 0 10px}.land-privacy p{font-size:11px;line-height:1.65;color:#c0c0b7;margin:0;max-width:640px}.land-privacy .land-cta{background:#f1eee5;color:#2d2e2a;white-space:nowrap}
+    .land-faq{display:grid;grid-template-columns:1fr 1fr;gap:10px}.land-faq details{border:1px solid #e8e6de;border-radius:11px;background:#fff;padding:15px 16px}.land-faq summary{font-size:11px;font-weight:800;cursor:pointer}.land-faq p{font-size:10px;line-height:1.65;color:#77786f;margin:10px 0 0}.land-bottom{padding:28px 0 36px;border-top:1px solid #e7e5dc;display:flex;justify-content:space-between;gap:14px;color:#898a82;font-size:9px}.land-bottom a{color:inherit;text-decoration:none}
+    .reveal{opacity:1;transform:none;transition:opacity .65s ease,transform .65s cubic-bezier(.2,.75,.2,1)}html.motion-ready .reveal{opacity:0;transform:translateY(16px)}html.motion-ready .reveal.in-view{opacity:1;transform:none}.reveal:nth-child(2){transition-delay:.06s}.reveal:nth-child(3){transition-delay:.12s}
+    @keyframes land-orbit{to{transform:rotate(360deg)}}@keyframes land-breathe{0%,100%{transform:scale(.92);opacity:.55}50%{transform:scale(1.06);opacity:1}}@keyframes land-float{0%,100%{transform:translate(0,0)}50%{transform:translate(13px,-10px)}}@keyframes land-card-enter{from{opacity:0;transform:translate(20px,12px) rotate(3deg)}to{opacity:1;transform:rotate(1.2deg)}}@keyframes land-card-float{0%,100%{translate:0 0}50%{translate:0 -8px}}@keyframes land-field-in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}@keyframes land-scroll{0%,100%{transform:scaleY(.5);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
+    .marketing-mode .main{display:none}
+    @media(max-width:900px){.land-hero{grid-template-columns:1fr;gap:36px;padding:55px 0 40px}.land-copy{max-width:680px}.land-demo{width:min(520px,100%);margin:0 auto}.land-orbit{right:-190px;top:5px;opacity:.48}.land-grid{grid-template-columns:repeat(2,1fr)}.land-flow{grid-template-columns:repeat(2,1fr)}.land-flow-item:nth-child(2):after{display:none}.land-pricing{grid-template-columns:1fr 1fr}.land-price-card:last-child{grid-column:1/-1}.land-price-card:last-child{min-height:unset}}
+    @media(max-width:600px){.land-wrap{width:min(100% - 34px,520px)}.land-nav{height:66px}.land-links{display:none}.land-login{padding:9px 5px}.land-nav-actions{gap:4px}.land-nav .land-cta{padding:10px 11px;font-size:10px}.land-hero{padding:44px 0 30px;min-height:unset;gap:30px}.land-copy h1{font-size:clamp(39px,12vw,56px);letter-spacing:-2.8px;margin-top:17px}.land-copy>p{font-size:13px}.land-actions{align-items:stretch;flex-direction:column}.land-actions .land-cta{width:100%}.land-demo{padding:17px;border-radius:15px;transform:none;animation:land-card-enter .7s ease-out both}.land-orbit{width:410px;height:410px;right:-190px;top:0}.land-section{padding:65px 0}.land-section-heading{margin-bottom:25px}.land-grid,.land-flow,.land-boundaries,.land-pricing,.land-faq{grid-template-columns:1fr}.land-card{min-height:unset}.land-flow-item:not(:last-child):after{display:none}.land-price-card:last-child{grid-column:auto}.land-privacy{grid-template-columns:1fr;padding:23px;gap:18px}.land-privacy h2{font-size:22px}.land-privacy .land-cta{width:100%}.land-bottom{flex-direction:column}.setup-rail{margin-top:0}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}html.motion-ready .reveal{opacity:1;transform:none}}
+    @media(max-width:1060px){.app-shell{grid-template-columns:210px minmax(0,1fr)}.main{padding:24px 23px}.profile-summary{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:780px){.command-trigger{min-width:38px;width:38px;justify-content:center}.command-trigger span,.command-trigger kbd,.live-status{display:none}.topbar{height:auto}.topbar-tools{gap:6px}.setup-rail{grid-template-columns:1fr auto}.setup-track{grid-column:1/-1}.setup-steps{grid-row:1;grid-column:2}.quick-actions{grid-template-columns:1fr}.quick-action{min-height:58px}.hero-mark:before{display:none}.app-shell{grid-template-columns:1fr}.sidebar{padding:13px 15px;gap:12px;position:sticky;top:0;z-index:20}.brand{padding:0 3px}.sidebar .nav-label,.sidebar-bottom{display:none}.nav{display:flex;overflow:auto;gap:6px}.nav button{padding:9px 11px;font-size:11px;white-space:nowrap}.main{padding:19px 15px 35px}.topbar{margin-bottom:20px}.welcome{display:block}.date-note{margin-top:12px}.workspace-grid,.profile-layout,.activity-layout{grid-template-columns:1fr}.library-grid{grid-template-columns:1fr}.hero{padding:22px;min-height:145px}.hero-mark{width:54px;height:54px;font-size:25px;margin-right:0}.stats{gap:8px}.stat{padding:12px}.stat-value{font-size:19px}.plans-grid{grid-template-columns:1fr}.review-top{align-items:flex-start;flex-direction:column}.form-footer{align-items:flex-start;flex-direction:column}.footer{flex-direction:column}}
+    @media(max-width:430px){.nav button{padding:8px 9px}.nav-icon{display:none}.badge-soft{font-size:9px}.hero-mark{display:none}.scan-row{flex-direction:column}.scan-row .button{width:100%}.profile-summary{grid-template-columns:1fr 1fr}.question-card{padding:14px}.top-actions .badge-soft{display:none}}
+    @media(max-width:780px){.app-shell,.sidebar,.main{min-width:0}.sidebar{width:100%}.nav{min-width:0}}
+    .draft-answer-row{display:flex;align-items:center;gap:10px;margin-top:9px}.draft-answer-row .button{padding:8px 11px;font-size:10px}.draft-answer-note{color:var(--muted);font-size:10px;line-height:1.45}
+    @media(max-width:600px){.draft-answer-row{align-items:flex-start;flex-direction:column;gap:6px}}
+    .dashboard-mode .app-shell{display:block;min-height:100vh}
+    .dashboard-mode .sidebar{position:sticky;top:0;z-index:40;width:100%;min-height:68px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:24px;padding:10px max(22px,calc((100vw - 1160px)/2));background:rgba(248,247,242,.94);color:var(--ink);border-right:0;border-bottom:1px solid #e8e5dc;backdrop-filter:blur(16px)}
+    .dashboard-mode .brand{padding:0;gap:10px}
+    .dashboard-mode .brand-mark{background:#272825;color:#fff;border-radius:12px;box-shadow:0 4px 12px rgba(39,40,37,.12)}
+    .dashboard-mode .brand-mark:after{background:#d97757;border-color:#272825}
+    .dashboard-mode .brand-name{color:#262724}.dashboard-mode .brand-name span{color:#d97757}
+    .dashboard-mode .sidebar>div:nth-child(2){min-width:0}.dashboard-mode .nav-label{display:none}
+    .dashboard-mode .nav{display:flex;align-items:center;justify-content:center;gap:3px;overflow-x:auto;scrollbar-width:none}.dashboard-mode .nav::-webkit-scrollbar{display:none}
+    .dashboard-mode .nav button{white-space:nowrap;padding:10px 12px;border-radius:8px;color:#686a62;font-size:11px}
+    .dashboard-mode .nav button:hover{background:#efeee8;color:#292a27}
+    .dashboard-mode .nav button.active{background:#efeee8;color:#292a27;box-shadow:inset 0 -2px #d97757}
+    .dashboard-mode .nav button.active .nav-icon{color:#d97757}
+    .dashboard-mode .sidebar-bottom{display:flex;align-items:center;margin:0}
+    .dashboard-mode .plan-mini{display:none}
+    .dashboard-mode .account{padding:0 2px 0 8px;white-space:nowrap}
+    .dashboard-mode .avatar{background:#eee9df;color:#a95d43}
+    .dashboard-mode .account small{color:#85857d}
+    .dashboard-mode .main{width:min(1160px,calc(100% - 48px));max-width:1160px;margin:0 auto;padding:27px 0 56px}
+    .dashboard-mode .hero{position:relative;background:linear-gradient(112deg,#fffdfa,#f2efe7);color:#262724;border:1px solid #e8e5dc;border-radius:17px;box-shadow:0 16px 42px rgba(58,48,38,.06)}
+    .dashboard-mode .hero:after{border-color:rgba(185,147,123,.2);box-shadow:0 0 0 26px rgba(185,147,123,.035),0 0 0 52px rgba(185,147,123,.02)}
+    .dashboard-mode .hero:before{content:"";position:absolute;left:45%;bottom:-145px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(217,119,87,.09),transparent 68%);pointer-events:none;animation:land-breathe 9s ease-in-out infinite}
+    .dashboard-mode .hero-tag{color:#b95d40}.dashboard-mode .hero h2{color:#262724}.dashboard-mode .hero p{color:#77786f}
+    .dashboard-mode .hero-mark{background:rgba(217,119,87,.06);border-color:rgba(217,119,87,.24);color:#b95d40}
+    .dashboard-mode .button-primary{background:#292a27}.dashboard-mode .button-primary:hover{background:#44453f}
+    .auth-modal{width:min(450px,100%);padding:30px;background:#fbfaf6;border:1px solid rgba(255,255,255,.82);box-shadow:0 30px 90px rgba(20,22,18,.24)}
+    .auth-form{gap:13px}.auth-password-row{display:grid;gap:6px}.auth-password-row label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#617068}
+    .auth-password-row>button{justify-self:end;border:0;background:transparent;color:#a65d43;font-size:10px;font-weight:800;padding:2px 0}
+    .auth-providers{margin-top:15px}.auth-divider{display:flex;align-items:center;gap:12px;color:#92928a;font-size:9px}.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:#e8e5dc}
+    .auth-provider{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;padding:11px;border:1px solid #dedfd7;border-radius:9px;background:#fff;color:#34352f;font-weight:700;font-size:11px}
+    .auth-provider:not(:disabled):hover{background:#f5f3ed;border-color:#d3d0c5}.auth-provider:disabled{opacity:.68}
+    .google-g{font:800 15px Manrope;color:#4285f4}.auth-providers p,.auth-recovery-note{font-size:9px;line-height:1.55;text-align:center;color:#8a8b83;margin:8px 3px 0}
+    .auth-switch{margin-top:17px}.auth-switch button{color:#a65d43}
+    .auth-recovery-note{margin-top:13px}
+    .fill-progress{display:none;margin:0 0 11px;padding:14px 15px;border:1px solid #e8e5dc;border-radius:12px;background:linear-gradient(110deg,#fffdfa,#f7f5ef)}
+    .fill-progress.show{display:block;animation:fs-enter .25s ease-out both}
+    .fill-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.fill-progress-head strong{font:800 11px Manrope}.fill-progress-head span{font-size:10px;font-weight:800;color:#9b604b}
+    .fill-progress p{margin:5px 0 10px;color:#77786f;font-size:10px;line-height:1.5}
+    .fill-progress-track{height:5px;border-radius:20px;background:#ece9e1;overflow:hidden}.fill-progress-track i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#d97757,#e9ae91);transition:width .24s ease}
+    .fill-progress-flow{display:flex;gap:5px;margin-top:9px}.fill-progress-flow i{width:5px;height:5px;border-radius:50%;background:#c9b9ac;opacity:.5}
+    .fill-progress.show .fill-progress-flow i{animation:fs-pulse 1.5s ease-in-out infinite}.fill-progress.show .fill-progress-flow i:nth-child(2){animation-delay:.12s}.fill-progress.show .fill-progress-flow i:nth-child(3){animation-delay:.24s}.fill-progress.show .fill-progress-flow i:nth-child(4){animation-delay:.36s}.fill-progress.show .fill-progress-flow i:nth-child(5){animation-delay:.48s}
+    .fill-progress.done{border-color:#dfe8d8;background:#f7faf4}.fill-progress.done .fill-progress-head span{color:#557c3c}.fill-progress.done .fill-progress-flow i{background:#88a878}
+    .fill-progress.error{border-color:#f0d7d1;background:#fff8f6}.fill-progress.error .fill-progress-head span{color:#a54842}
+    .batch-card{margin:22px 0}.batch-input-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.batch-input-grid label{display:grid;gap:6px;color:#68776c;font-size:10px;font-weight:700}.batch-input-grid .wide{grid-column:1/-1}.batch-csv-text{min-height:110px;resize:vertical;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}.batch-source-note{font-size:10px;line-height:1.55;color:var(--muted);margin:10px 0}.batch-preview-scroll{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}.batch-preview-table{border-collapse:collapse;width:100%;font-size:10px}.batch-preview-table th,.batch-preview-table td{padding:8px 10px;border-bottom:1px solid #eceee8;text-align:left;vertical-align:top;max-width:260px;overflow-wrap:anywhere}.batch-preview-table th{position:sticky;top:0;background:#f4f6f1;color:#566257}.batch-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}.batch-history{display:grid;gap:8px;margin-top:12px}.batch-history-item{padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fbfcfa}.batch-history-item strong{display:block;font-size:11px}.batch-history-item small{display:block;color:var(--muted);font-size:9px;margin-top:4px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .profile-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.profile-fields label{display:grid;gap:6px;color:#68776c;font-size:10px;font-weight:700}.profile-fields .profile-wide{grid-column:1/-1}.profile-field{width:100%;border:1px solid #dfe7df;border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink);font:12px 'DM Sans',sans-serif;resize:vertical}.profile-field:focus{outline:2px solid rgba(128,170,98,.32);border-color:#80aa62}.profile-updated{margin-top:5px;color:var(--muted);font-size:9px}.advanced-profile{margin-top:15px;border-top:1px solid var(--line);padding-top:12px}.advanced-profile summary{cursor:pointer;font-size:11px;font-weight:800}.advanced-profile p{color:var(--muted);font-size:10px;line-height:1.5}.advanced-profile .profile-editor{min-height:260px}.evidence-conflict{margin:0 0 10px;padding:10px 12px;border:1px solid #f0dfc8;border-radius:9px;background:#fff9ef;color:#805c27;font-size:10px;line-height:1.5}
+    .compatibility-summary{margin-top:7px;color:#77786f;font-size:10px;line-height:1.5}.workflow-save-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px;padding:15px;border:1px solid var(--line);border-radius:12px;background:#fbfcfa}.workflow-save-form label{display:grid;gap:6px;color:#68776c;font-size:10px;font-weight:700}.workflow-save-form p{grid-column:1/-1;margin:0;color:var(--muted);font-size:10px;line-height:1.5}.workflow-save-form .workflow-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.saved-workflow-panel{margin-bottom:20px}.saved-workflow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.saved-workflow-card{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;min-width:0}.saved-workflow-card h3{margin:0;font:800 13px Manrope}.saved-workflow-card p{margin:6px 0;color:var(--muted);font-size:10px;line-height:1.5;overflow-wrap:anywhere}.saved-workflow-card .workflow-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.workflow-category{font-size:9px;color:#8a654f;font-weight:800;text-transform:uppercase;letter-spacing:.8px}.privacy-controls-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.privacy-action{margin-top:15px}.danger-zone{border-color:#ecd2cd}.danger-zone .card-title{color:#934c45}
+    .sample-backdrop{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(22,28,23,.68)}.sample-backdrop.show{display:flex}.sample-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 25px 90px rgba(0,0,0,.24)}.sample-dialog h2{margin:0 0 8px;font:800 22px Manrope}.sample-dialog>p{max-width:620px;color:var(--muted);font-size:12px;line-height:1.6}.sample-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:10px;margin:20px 0}.sample-flow article{min-height:110px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbfcfa}.sample-flow article span,.sample-flow article small{display:block;color:var(--muted);font-size:10px;line-height:1.5}.sample-flow article strong{display:block;margin:10px 0 4px;font:800 12px Manrope}.sample-flow>div{color:#b2765d}.sample-actions{display:flex;gap:8px;flex-wrap:wrap}
+    @media(prefers-reduced-motion:reduce){.fill-progress.show .fill-progress-flow i{animation:none}}
+    @media(max-width:780px){.batch-input-grid{grid-template-columns:1fr}.batch-input-grid .wide{grid-column:auto}.batch-preview-scroll{max-height:300px}.profile-fields,.saved-workflow-grid,.privacy-controls-grid,.workflow-save-form{grid-template-columns:1fr}.profile-fields .profile-wide,.workflow-save-form p,.workflow-save-form .workflow-actions{grid-column:auto}.sample-flow{grid-template-columns:1fr}.sample-flow>div{text-align:center;transform:rotate(90deg)}}
+    @media(max-width:900px){.dashboard-mode .sidebar{gap:12px;padding-left:22px;padding-right:22px}.dashboard-mode .nav button{padding:9px 10px}}
+    @media(max-width:780px){.dashboard-mode .sidebar{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:9px 16px;position:sticky}.dashboard-mode .sidebar>div:nth-child(2){grid-column:1/-1;grid-row:2}.dashboard-mode .nav{justify-content:flex-start}.dashboard-mode .sidebar-bottom{grid-column:2;grid-row:1}.dashboard-mode .account{padding:0}.dashboard-mode .account>div:last-child{display:none}.dashboard-mode .main{width:calc(100% - 32px);padding:20px 0 38px}}
+    @media(max-width:430px){.dashboard-mode .brand-name{font-size:15px}.dashboard-mode .nav{gap:1px}.dashboard-mode .nav button{padding:8px 9px;font-size:10px}.dashboard-mode .nav-icon{display:inline;width:14px}.dashboard-mode .topbar{margin-bottom:14px}.dashboard-mode .hero{padding:20px}.auth-modal{padding:24px 20px}}
+  </style>
+</head>
+<body>
+<section class="landing" id="landing-page" aria-label="SiftLine public website">
+  <div class="land-wrap">
+    <header class="land-nav">
+      <a class="land-brand" href="/" aria-label="SiftLine home">
+        <span class="land-logo" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path class="sift-rail" d="M4 7h20M4 14h12M4 21h8"/><circle class="sift-signal" cx="21" cy="21" r="4.2"/></svg></span>
+        <span class="land-word">Sift<span>Line</span></span>
+      </a>
+      <nav class="land-links" aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#capabilities">Capabilities</a><a href="#trust">Trust & limits</a><a href="#pricing">Pricing</a></nav>
+      <div class="land-nav-actions"><a class="land-login" href="/app?auth=login">Sign in</a><a class="land-cta" href="/app?auth=register">Get started <span aria-hidden="true">↗</span></a></div>
+    </header>
+    <main>
+      <section class="land-hero" aria-labelledby="land-title">
+        <div class="land-orbit" aria-hidden="true"><div class="land-orbit-core"></div><i class="land-orbit-dot"></i><i class="land-orbit-dot two"></i></div>
+        <div class="land-copy">
+          <div class="land-kicker"><i></i> Your information, in motion</div>
+          <h1 id="land-title">Forms, filled with the facts <em>you trust.</em></h1>
+          <p>Bring together details from your documents, review evidence-backed suggestions, and fill supported forms with care. You stay in control from first field to final submit.</p>
+          <div class="land-actions"><a class="land-cta" href="/app?auth=register">Create your free workspace <span aria-hidden="true">↗</span></a><a class="land-cta secondary" href="#how-it-works">See how it works <span aria-hidden="true">↓</span></a></div>
+          <div class="land-proof"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 16 5v4.6c0 3.8-2.6 6.4-6 7.9-3.4-1.5-6-4.1-6-7.9V5l6-2.5Z" stroke="currentColor" stroke-width="1.4"/><path d="m7.2 9.8 1.8 1.8 3.8-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Evidence first. Human review always.</div>
+        </div>
+        <div class="land-demo" aria-label="Illustrative answer review, not a live form">
+          <div class="demo-top"><div class="demo-heading">A clearer way to complete forms<small>Illustrative answer review</small></div><div class="demo-status"><i></i> Review mode</div></div>
+          <div class="demo-step"><span class="demo-step-num">01</span><span><strong>Suggested answers</strong><small>Matched to source information</small></span></div>
+          <div class="demo-field"><span class="demo-label"><small>Form asks</small><strong>Contact email</strong></span><span class="demo-match">Evidence found</span></div>
+          <div class="demo-field"><span class="demo-label"><small>Suggested value</small><strong>Review before filling</strong></span><span class="demo-match review">Your approval</span></div>
+          <div class="demo-source"><b>↳</b><span>Each suggestion can show its source and confidence.</span></div>
+          <div class="demo-footer"><span>Nothing is submitted automatically.</span><button class="demo-fill" type="button" disabled>Review answers</button></div>
+        </div>
+      </section>
+      <div class="land-scroll" aria-hidden="true"><i></i> Scroll to explore</div>
+    </main>
+  </div>
+  <section class="land-section tinted" id="how-it-works">
+    <div class="land-wrap">
+      <div class="land-section-heading reveal"><span class="land-kicker"><i></i> A simple, careful workflow</span><h2>Less retyping. More confidence in every answer.</h2><p>SiftLine connects information you already have to supported form fields, while keeping you involved at every important step.</p></div>
+      <div class="land-flow">
+        <article class="land-flow-item reveal"><h3>Bring your sources</h3><p>Upload supported documents or organize information in your reusable profile.</p></article>
+        <article class="land-flow-item reveal"><h3>Match the form</h3><p>Scan an eligible public form and see which questions can be matched to profile facts.</p></article>
+        <article class="land-flow-item reveal"><h3>Review evidence</h3><p>Correct suggestions, check sources, and complete fields that have no reliable match.</p></article>
+        <article class="land-flow-item reveal"><h3>Fill with care</h3><p>Choose when to fill each page. Review the destination form yourself before submitting.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="land-section" id="capabilities">
+    <div class="land-wrap">
+      <div class="land-section-heading reveal"><span class="land-kicker"><i></i> One workspace, many use cases</span><h2>Useful wherever the same facts show up again.</h2><p>From a signup form to a business registration, keep personal, academic, and organization details ready to review and reuse.</p></div>
+      <div class="land-grid">
+        <article class="land-card reveal"><span class="land-card-icon">▤</span><h3>Documents to reusable facts</h3><p>Extract profile details from supported PDFs, office files, structured data, text, and images. Review the result before reuse.</p><span class="land-card-note">Source-aware extraction</span></article>
+        <article class="land-card reveal"><span class="land-card-icon">⌁</span><h3>Public form support</h3><p>Google Forms has a dedicated adapter. Other public forms—including Microsoft Forms, Jotform, Typeform, SurveyMonkey, Qualtrics, Zoho Forms, Formstack, Cognito Forms, forms.app, Tally, Fillout, Paperform, Airtable, HubSpot and Salesforce—may work through the generic adapter when they expose supported controls.</p><span class="land-card-note">Conditional compatibility, not dedicated integrations</span></article>
+        <article class="land-card reveal"><span class="land-card-icon">↗</span><h3>Evidence-linked suggestions</h3><p>See matching profile information, source notes, and confidence cues. Unsupported answers stay yours to provide.</p><span class="land-card-note">No invented personal facts</span></article>
+        <article class="land-card reveal"><span class="land-card-icon">◈</span><h3>More than job applications</h3><p>Reuse details for registrations, education, onboarding, surveys, business processes, and personal forms.</p><span class="land-card-note">Flexible profile fields</span></article>
+        <article class="land-card reveal"><span class="land-card-icon">◷</span><h3>Background document processing</h3><p>Upload processing continues on the SiftLine server while you browse away or close this tab. Reopen your workspace to review the saved status and results.</p><span class="land-card-note">Runs while the deployment is online</span></article>
+        <article class="land-card reveal"><span class="land-card-icon">✓</span><h3>You remain the decision-maker</h3><p>Review answers before filling. Final submission is separate and requires an explicit confirmation.</p><span class="land-card-note">Human approval at the finish</span></article>
+      </div>
+    </div>
+  </section>
+  <section class="land-section tinted" id="trust">
+    <div class="land-wrap">
+      <div class="land-section-heading reveal"><span class="land-kicker"><i></i> Honest boundaries</span><h2>Helpful automation, without pretending every site is the same.</h2><p>Forms vary. SiftLine supports standard public form controls and makes unsupported cases clear rather than trying to work around site protections.</p></div>
+      <div class="land-boundaries">
+        <article class="land-boundary reveal"><h3><i>✓</i> Designed to work with</h3><ul><li>Public HTTPS forms and common, visible HTML input controls.</li><li>Google Forms question types supported by the current adapter.</li><li>Text, date, select, radio, and checkbox fields when they are accessible.</li><li>Standard multi-page form flows where conventional navigation is detected.</li></ul></article>
+        <article class="land-boundary manual reveal"><h3><i>↗</i> Manual completion may be needed</h3><ul><li>Sign-in-only pages, CAPTCHA, MFA, and bot-protected destinations.</li><li>Payment, signature, consent, file-upload, or custom widget controls.</li><li>Non-standard markup, inaccessible fields, and sites that block automation.</li><li>Google Docs are documents, not form controls; upload a supported export as source data instead.</li><li>Any answer that lacks reliable supporting information.</li></ul></article>
+      </div>
+      <div class="land-privacy reveal" style="margin-top:14px"><div><h2>Private information deserves a careful workflow.</h2><p>Uploads are held temporarily by the deployment while processing; SiftLine attempts to remove them when the task finishes. Saved profile values and evidence remain until you edit or delete them. If AI is configured, extracted text and form questions are sent to that provider; review its data terms. This deployment uses SQLite and does not provide application-level database encryption.</p></div><a class="land-cta" href="/app?auth=register">Explore SiftLine <span aria-hidden="true">↗</span></a></div>
+    </div>
+  </section>
+  <section class="land-section" id="pricing">
+    <div class="land-wrap">
+      <div class="land-section-heading reveal"><span class="land-kicker"><i></i> Clear limits, no surprises</span><h2>A free start. Paid access only when billing is ready.</h2><p>Usage limits reflect the plans enforced by the application. Paid checkout is shown as unavailable until the payment provider is configured.</p></div>
+      <div class="land-pricing">
+        <article class="land-price-card reveal"><h3>Free</h3><div class="land-price">UGX 0 <small>/ month</small></div><p class="land-price-copy">Try the core workflow with a personal data vault.</p><ul><li><span id="land-free-runs">5</span> form runs each month</li><li><span id="land-free-docs">10</span> document uploads each month</li><li>Evidence-backed profile matching</li></ul><a class="land-cta secondary" href="/app?auth=register">Create free account <span aria-hidden="true">↗</span></a></article>
+        <article class="land-price-card featured reveal"><h3>Pro</h3><div class="land-price" id="land-pro-price">Loading price…</div><p class="land-price-copy">Higher monthly capacity for frequent form workflows.</p><ul><li><span id="land-pro-runs">200</span> form runs each month</li><li><span id="land-pro-docs">100</span> document uploads each month</li><li>Current Free plan features</li></ul><button class="land-cta" id="land-pro-cta" type="button" disabled>Paid checkout unavailable</button><p class="land-price-note" id="land-payment-note">Checking deployment billing configuration…</p></article>
+        <article class="land-price-card reveal"><h3>Business</h3><div class="land-price">Custom</div><p class="land-price-copy">A higher-volume plan is listed in the product; team features and sales onboarding are not enabled here.</p><ul><li><span id="land-business-runs">1,000</span> form runs monthly limit</li><li><span id="land-business-docs">500</span> document uploads monthly limit</li><li>No multi-seat workspace yet</li></ul><button class="land-cta secondary" type="button" disabled>Business onboarding unavailable</button><p class="land-price-note">Contact workflow is not configured in this deployment.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="land-section tinted" id="questions">
+    <div class="land-wrap">
+      <div class="land-section-heading reveal"><span class="land-kicker"><i></i> The details matter</span><h2>Questions, answered plainly.</h2></div>
+      <div class="land-faq">
+        <details class="reveal"><summary>Does SiftLine work with every online form?</summary><p>No tool can reliably support every website. SiftLine supports eligible public forms and common visible controls; login gates, CAPTCHAs, custom widgets, and non-standard pages may need manual completion.</p></details>
+        <details class="reveal"><summary>Will SiftLine submit a form for me?</summary><p>Filling a page and submitting it are separate. SiftLine requires your explicit confirmation before its supported final-submit action.</p></details>
+        <details class="reveal"><summary>Does SiftLine make up missing answers?</summary><p>No. It can optionally draft some open-ended responses from saved professional profile details when an AI provider is configured, but it will not invent personal facts or motivations. You must review and edit every draft; fields without enough evidence stay unanswered.</p></details>
+        <details class="reveal"><summary>Are paid plans available now?</summary><p>The app enforces its plan limits, but paid checkout requires valid payment-provider configuration. This page reflects that setup state.</p></details>
+      </div>
+    </div>
+  </section>
+  <footer class="land-wrap land-bottom"><span>© <span id="land-year"></span> SiftLine · Evidence, aligned.</span><span><a href="#trust">Privacy & limits</a> · <a href="/app?auth=login">Sign in</a></span></footer>
+</section>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path class="sift-rail" d="M4 7h20"/><path class="sift-rail mid" d="M4 14h12"/><path class="sift-rail" d="M4 21h8"/><circle class="sift-signal" cx="21" cy="21" r="4.2"/></svg></div><div class="brand-name">Sift<span>Line</span></div></div>
+    <div><div class="nav-label">Workspace</div><nav class="nav">
+      <button class="active" data-page="workspace"><span class="nav-icon">⌂</span> Overview</button>
+      <button data-page="vault"><span class="nav-icon">▤</span> My data vault</button>
+      <button data-page="library"><span class="nav-icon">◇</span> Form library</button>
+      <button data-page="activity"><span class="nav-icon">↗</span> Activity</button>
+      <button data-page="privacy"><span class="nav-icon">◎</span> Privacy & data</button>
+      <button data-page="plans"><span class="nav-icon">◇</span> Plans & billing</button>
+    </nav></div>
+    <div class="sidebar-bottom">
+      <div class="plan-mini"><strong id="sidePlan">Free workspace</strong><p id="sideUsage">Your plan includes 5 form runs each month.</p><button class="link-button" data-go="plans">Explore plans ↗</button></div>
+      <div class="account"><div class="avatar" id="avatar">F</div><div><strong id="userName">Guest account</strong><small id="userEmail">Sign in to sync your data</small></div></div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="breadcrumb">SiftLine <span style="color:#a5b1a8"> / </span> <strong id="crumb">Overview</strong></div><div class="topbar-tools"><button class="background-task-status" id="backgroundTaskStatus" type="button" aria-live="polite" aria-label="Background document processing status"></button><button class="command-trigger" id="commandTrigger" type="button"><span>Search workspace</span><kbd>⌘ K</kbd></button><div class="live-status"><i></i><span>Ready</span></div><button class="icon-btn" id="accountBtn" title="Account">↗</button></div></header>
+    <div class="setup-rail" id="setupRail" style="--progress:20%">
+      <div class="setup-copy"><strong>Workspace setup</strong><span id="setupLabel">Add a source document</span></div>
+      <div class="setup-track"><i></i></div>
+      <div class="setup-steps" aria-hidden="true"><span class="setup-step done"></span><span class="setup-step current" id="setupStep1"></span><span class="setup-step" id="setupStep2"></span></div>
+    </div>
+
+    <section class="page active" id="page-workspace">
+      <div class="welcome"><div><div class="eyebrow">Trusted form intelligence</div><h1>Fill supported forms with confidence.</h1><p>Use one trusted workspace for applications, registrations, surveys, approvals, education and business forms.</p></div><div class="date-note" id="todayLabel"></div></div>
+      <div class="quick-actions">
+        <button class="quick-action" id="quickUpload"><span class="quick-icon">⇧</span><span><strong>Upload documents</strong><small>Add trusted source data</small></span></button>
+        <button class="quick-action" id="quickScan"><span class="quick-icon">⌁</span><span><strong>Scan a form</strong><small>Paste a public HTTPS link</small></span></button>
+        <button class="quick-action" id="quickVault"><span class="quick-icon">▤</span><span><strong>Review profile</strong><small>Verify reusable details</small></span></button>
+        <button class="quick-action" id="quickSample"><span class="quick-icon">◇</span><span><strong>Preview a sample</strong><small>Explore with fictional data</small></span></button>
+      </div>
+      <div class="hero"><div class="hero-copy"><div class="hero-tag">One profile. Reusable across forms.</div><h2>Turn trusted information into ready-to-review answers.</h2><p>SiftLine extracts reusable facts, maps them across public web forms and Google Forms, and keeps every suggestion linked to its source.</p></div><div class="hero-mark">✦</div></div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Documents in your vault</div><div class="stat-value" id="statDocs">0</div><div class="stat-hint">Your source documents</div></div>
+        <div class="stat"><div class="stat-label">Form runs this month</div><div class="stat-value" id="statRuns">0 / 5</div><div class="stat-hint" id="statRunsHint">Included in your current plan</div></div>
+        <div class="stat"><div class="stat-label">Profile fields found</div><div class="stat-value" id="statFields">0</div><div class="stat-hint">Extracted from uploaded data</div></div>
+      </div>
+      <div class="workspace-grid">
+        <article class="card card-pad">
+          <div class="card-head"><div><div class="card-title">1. Add your source documents</div><div class="card-sub">Give SiftLine reliable information to work from.</div></div><span class="step-pill">01</span></div>
+          <label class="upload-zone" id="uploadZone" for="fileInput"><input class="hidden" type="file" id="fileInput" multiple accept=".pdf,.docx,.docm,.dotx,.dotm,.pptx,.pptm,.potx,.ppsx,.xlsx,.xlsm,.xltx,.odt,.ott,.ods,.ots,.odp,.otp,.odg,.rtf,.csv,.md,.html,.htm,.epub,.tex,.txt,.json,.xml,.yaml,.yml,.eml,.log,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp"><div class="upload-icon">⇧</div><strong>Drop files here or browse your device</strong><p>PDF (including scanned pages), Word, Excel, PowerPoint, OpenDocument, RTF, HTML, CSV, JSON, XML, text, email and images · Up to 8 files · 12 MB each</p><button class="button button-light" type="button" id="browseBtn">Choose documents</button></label>
+          <div class="file-list" id="fileList"><div class="empty-small">No documents uploaded yet.</div></div>
+          <div class="privacy-note"><span>●</span><div>Uploads are held temporarily by this deployment while a background task processes them; SiftLine attempts to remove them when processing finishes. Processing continues while you browse elsewhere or close this tab, as long as the SiftLine server is online. When AI is enabled, extracted text is sent to your configured provider; check that provider’s data terms.</div></div>
+          <div class="background-task-list" id="backgroundTaskList" aria-live="polite"><div class="empty-small">No document processing tasks yet.</div></div>
+        </article>
+        <article class="card card-pad">
+          <div class="card-head"><div><div class="card-title">2. Connect a public web form</div><div class="card-sub">Paste the link to an eligible form you need to complete.</div></div><span class="step-pill">02</span></div>
+          <div class="eyebrow" style="margin-top:2px">Public web forms</div>
+          <input class="url-input" id="formUrl" type="url" placeholder="https://example.com/application-form" autocomplete="url">
+          <div class="scan-row"><button class="button button-primary" id="scanBtn">Scan and prepare answers ↗</button><button class="button button-outline" id="clearFormBtn">Clear</button></div>
+          <div class="hint-line">Google Forms has a dedicated adapter. Other public services—including Microsoft Forms, Jotform, Typeform, SurveyMonkey, Qualtrics, Zoho Forms, Formstack, Cognito Forms, forms.app, Tally, Fillout, Paperform, Airtable, HubSpot and Salesforce—are handled only by the generic adapter when they expose supported controls. Google Docs are document sources, not form destinations.</div>
+          <div class="notice" id="workspaceNotice"></div>
+          <div class="privacy-note"><span>✓</span><div>Supports web forms and many public websites using standard HTML form fields. Login-protected pages, CAPTCHA, payment fields and custom widgets may need manual handling. Submission always requires your confirmation.</div></div>
+        </article>
+      </div>
+      <article class="card card-pad batch-card">
+        <div class="card-head"><div><div class="card-title">Prepare a daily Google Forms batch</div><div class="card-sub">Reuse one stable, authorized, single-page Google Form for real recovery records.</div></div><span class="step-pill">BATCH</span></div>
+        <p class="batch-source-note">Upload a CSV or paste rows manually (up to 500 records per batch). Match each CSV column to a Google Form question by using the exact question label as the header. Each row counts against your current monthly form-run limit. SiftLine previews the batch, then asks you to confirm that batch once; it never schedules future batches automatically.</p>
+        <div class="batch-input-grid">
+          <label class="wide" for="batchFormUrl">Public Google Form URL<input class="url-input" id="batchFormUrl" type="url" placeholder="https://docs.google.com/forms/d/e/.../viewform" autocomplete="url"></label>
+          <label for="batchCsvFile">Upload CSV file (400 KB max)<input class="url-input" id="batchCsvFile" type="file" accept=".csv,text/csv"></label>
+          <label class="wide" for="batchCsvText">Or paste / enter CSV rows manually<textarea class="url-input batch-csv-text" id="batchCsvText" placeholder="Full name,Recovery date,Status&#10;Example Person,2026-12-13,Completed"></textarea></label>
+        </div>
+        <div class="batch-source-note">Existing-system connectors are not configured in this deployment. Export records to CSV instead. After confirmation, processing continues on the SiftLine server while it is online, even if you leave this tab. Answers and the form URL are held in an in-memory job, not saved in SiftLine's database or activity logs; the browser may use temporary runtime storage, and Google receives each submitted response. Prepared batches expire after 15 minutes. A server restart interrupts a running batch; it will not resume automatically.</div>
+        <div class="batch-actions"><button class="button button-primary" id="prepareBatchBtn">Validate and preview batch</button></div>
+        <div class="notice" id="batchNotice" aria-live="polite"></div>
+        <section class="hidden" id="batchReview" aria-labelledby="batchReviewTitle">
+          <div class="section-heading"><div><h2 id="batchReviewTitle">Review every record</h2><p id="batchReviewSummary"></p></div></div>
+          <div class="batch-source-note" id="batchMappingNote"></div>
+          <div class="batch-preview-scroll" role="region" aria-label="All rows to be submitted" tabindex="0"><table class="batch-preview-table" id="batchPreviewTable"></table></div>
+          <div class="batch-actions"><button class="button button-lime" id="confirmBatchBtn">Confirm and submit this batch</button><button class="button button-outline" id="discardBatchBtn">Discard prepared batch</button><button class="button button-danger hidden" id="cancelBatchBtn">Stop after current response</button></div>
+          <div class="notice" id="batchProgressNotice" role="status" aria-live="polite"></div>
+        </section>
+        <div class="section-heading"><div><h2>Recent batch activity</h2><p>Only status and counts are saved; form answers and URLs are not in the activity record.</p></div></div>
+        <div class="batch-history" id="batchHistory"><div class="empty-small">No batch activity yet.</div></div>
+      </article>
+      <div class="section-heading"><div><h2>Your saved profile</h2><p>Key details currently available for form completion.</p></div><button class="button button-light" data-go="vault">Review profile →</button></div>
+      <div class="profile-summary" id="profileSummary"><div class="profile-item"><small>Full name</small><strong>Not added</strong></div><div class="profile-item"><small>Email</small><strong>Not added</strong></div><div class="profile-item"><small>Phone</small><strong>Not added</strong></div><div class="profile-item"><small>Skills</small><strong>Not added</strong></div></div>
+      <section class="form-review" id="formReview">
+        <div class="section-heading"><div><h2>Review suggested answers</h2><p>Check the source and correct any value before autofilling the page.</p></div><div class="badge-soft"><span class="badge-dot"></span> You stay in control</div></div>
+        <div class="review-top"><div><div class="review-title" id="reviewTitle">web form</div><div class="review-status" id="reviewStatus">Page 1 · Review answers below</div><div class="compatibility-summary" id="compatibilitySummary" role="status"></div></div><div class="review-actions"><button class="button button-outline" id="saveWorkflowBtn" type="button">Save workflow</button><button class="button button-outline" id="closeJobBtn">Close form</button></div></div>
+        <div class="workflow-save-form hidden" id="workflowSaveForm"><label for="workflowName">Workflow name<input class="url-input" id="workflowName" maxlength="80" placeholder="e.g. Monthly recovery report"></label><label for="workflowCategory">Category<select class="url-input" id="workflowCategory"><option>Personal</option><option>Applications</option><option>Business</option><option>Education</option><option>Other</option></select></label><div class="workflow-actions"><button class="button button-primary" id="saveWorkflowConfirmBtn" type="button">Save private workflow</button><button class="button button-outline" id="cancelWorkflowSaveBtn" type="button">Cancel</button></div><p>Only the name, category, form link and first-page question fingerprint are saved. Answers are never saved in a workflow.</p></div>
+        <div class="notice" id="reviewNotice"></div>
+        <div class="fill-progress" id="fillProgressPanel" role="status" aria-live="polite">
+          <div class="fill-progress-head"><strong id="fillProgressTitle">Preparing supported fields…</strong><span id="fillProgressCount">0 / 0</span></div>
+          <p id="fillProgressMessage">SiftLine fills only the fields you reviewed. Submission is always separate.</p>
+          <div class="fill-progress-track" id="fillProgressTrack" role="progressbar" aria-label="Reviewed form fill progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="fillProgressBar"></i></div>
+          <div class="fill-progress-flow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="question-list" id="questionList"></div>
+        <div class="form-footer"><p id="reviewFooterText">Suggested answers are based on your saved profile. Empty fields need your input. SiftLine will not invent personal information.</p><div class="form-footer-actions"><button class="button button-primary" id="fillPageBtn">Fill this page →</button><button class="button button-lime hidden" id="submitFormBtn">Review and submit form</button></div></div>
+      </section>
+      <div class="activity"><div class="section-heading"><div><h2>How SiftLine works</h2><p>A safer workflow for accurate form completion.</p></div></div><div class="card card-pad"><div class="activity-row"><div class="activity-dot"></div><strong>Upload</strong> <span>Documents become your reusable profile.</span></div><div class="activity-row"><div class="activity-dot"></div><strong>Extract</strong> <span>AI identifies details and evidence from each source.</span></div><div class="activity-row"><div class="activity-dot"></div><strong>Review</strong> <span>You check every suggested answer and fill missing details.</span></div><div class="activity-row"><div class="activity-dot"></div><strong>Submit</strong> <span>Only your explicit confirmation submits the form.</span></div></div></div>
+    </section>
+
+    <section class="page" id="page-vault">
+      <div class="tab-heading"><div class="eyebrow">Your private information store</div><h1>My data vault</h1><p>Keep your profile accurate. You can edit every extracted detail before SiftLine uses it.</p></div>
+      <div class="profile-layout">
+        <article class="card card-pad"><div class="card-head"><div><div class="card-title">Your profile details</div><div class="card-sub">Edit facts directly. Source evidence stays attached to extracted information.</div><div class="profile-updated" id="profileUpdatedLabel" aria-live="polite"></div></div><span class="step-pill">PROFILE</span></div><div class="profile-fields">
+          <label>Full name<input class="profile-field" data-profile-field="fullName" autocomplete="name"></label>
+          <label>Email<input class="profile-field" data-profile-field="email" type="email" autocomplete="email"></label>
+          <label>Phone<input class="profile-field" data-profile-field="phone" type="tel" autocomplete="tel"></label>
+          <label>Location<input class="profile-field" data-profile-field="location" autocomplete="address-level2"></label>
+          <label>Date of birth<input class="profile-field" data-profile-field="dateOfBirth" type="text" placeholder="YYYY-MM-DD"></label>
+          <label>Nationality<input class="profile-field" data-profile-field="nationality"></label>
+          <label class="profile-wide">Skills<textarea class="profile-field" data-profile-field="skills" rows="2" placeholder="Separate skills with commas"></textarea></label>
+          <label class="profile-wide">Professional summary<textarea class="profile-field" data-profile-field="professionalSummary" rows="3"></textarea></label>
+        </div><details class="advanced-profile"><summary>Advanced profile data</summary><p>Use JSON for education, experience, links, custom records and advanced edits. Keep the JSON valid before saving.</p><textarea class="profile-editor" id="profileEditor" spellcheck="false" aria-label="Edit advanced profile JSON"></textarea></details><div class="scan-row"><button class="button button-primary" id="saveProfileBtn">Save profile changes</button><button class="button button-outline" id="resetProfileBtn">Reload saved version</button></div><div class="notice" id="profileNotice"></div></article>
+        <article class="card card-pad"><div class="card-head"><div><div class="card-title">Source evidence</div><div class="card-sub">Facts extracted from your documents.</div></div></div><div id="profileConflictNotice"></div><div class="evidence-list" id="evidenceList"><div class="empty-small">Upload documents to see source evidence.</div></div></article>
+      </div>
+      <div class="section-heading"><div><h2>Uploaded documents</h2><p>Original files are not retained after extraction.</p></div><button class="button button-light" id="vaultUploadBtn">Upload more</button></div><div class="card card-pad"><div class="file-list" id="vaultFileList"></div></div>
+    </section>
+
+    <section class="page" id="page-library">
+      <div class="tab-heading"><div class="eyebrow">One workspace, many use cases</div><h1>Form library</h1><p>Start with a trusted workflow or save this session for the next time.</p></div>
+      <div class="workspace-switcher" role="group" aria-label="Filter form workflows"><button class="workspace-chip active" data-category="All">All forms</button><button class="workspace-chip" data-category="Applications">Applications</button><button class="workspace-chip" data-category="Business">Business</button><button class="workspace-chip" data-category="Education">Education</button><button class="workspace-chip" data-category="Personal">Personal</button></div>
+      <section class="saved-workflow-panel">
+        <div class="section-heading"><div><h2>Saved workflows</h2><p>Reuse a private form link and mapping; SiftLine will scan again and flag changed questions.</p></div></div>
+        <div class="saved-workflow-grid" id="savedWorkflowList"><div class="empty-small">Loading saved workflows…</div></div>
+      </section>
+      <div class="library-grid">
+        <article class="library-card" data-category="Applications"><div class="library-icon">G</div><h3>Google Forms</h3><p>Complete and review standard Google Form pages, including multi-section flows.</p><div class="library-meta"><strong>Native support</strong><span>Suggested</span></div></article>
+        <article class="library-card" data-category="All"><div class="library-icon">W</div><h3>Web forms</h3><p>Fill public HTML forms, registration portals, surveys and accessible online applications.</p><div class="library-meta"><strong>Standard controls</strong><span>Public HTTPS</span></div></article>
+        <article class="library-card" data-category="All"><div class="library-icon">↗</div><h3>More form platforms</h3><p>Microsoft Forms, Jotform, Typeform, SurveyMonkey, Qualtrics, Zoho Forms, Formstack, Cognito Forms, forms.app, Tally, Fillout, Paperform, Airtable, HubSpot and Salesforce can be tried through public web support. Compatibility depends on each form's visible controls; these are not dedicated integrations.</p><div class="library-meta"><strong>Conditional</strong><span>No API connectors</span></div></article>
+        <article class="library-card" data-category="Applications"><div class="library-icon">A</div><h3>AI-assisted matching</h3><p>Map profile facts and evidence to questions, choices, dates and open text fields.</p><div class="library-meta"><strong>Evidence-first</strong><span>Review required</span></div></article>
+        <article class="library-card" data-category="Personal"><div class="library-icon">↻</div><h3>Reusable profile</h3><p>Keep facts in one private account profile. Separate personal, education and business profile records are not available yet.</p><div class="library-meta"><strong>Data vault</strong><span>Private</span></div></article>
+        <article class="library-card" data-category="Business"><div class="library-icon">≡</div><h3>Structured records</h3><p>Reuse companies, projects, invoices, qualifications, addresses and other document data.</p><div class="library-meta"><strong>Custom fields</strong><span>JSON-ready</span></div></article>
+        <article class="library-card" data-category="All"><div class="library-icon">✓</div><h3>Human approval</h3><p>Review low-confidence fields and approve each filled page before final submission.</p><div class="library-meta"><strong>Safe by design</strong><span>Explicit submit</span></div></article>
+        <article class="library-card" data-category="All"><div class="library-icon">↗</div><h3>Chrome extension</h3><p>Not available in this deployment. SiftLine does not request browser-tab access or continue interacting with pages after the browser closes.</p><div class="library-meta"><strong>Unavailable</strong><span>No permissions requested</span></div></article>
+        <article class="library-card" data-category="Business"><div class="library-icon">◎</div><h3>Team workspaces</h3><p>Not available yet. Profiles, documents, activity and saved workflows belong to one account; there are no shared team profiles or access roles.</p><div class="library-meta"><strong>Planned</strong><span>Business plan disabled</span></div></article>
+      </div>
+    </section>
+
+    <section class="page" id="page-activity">
+      <div class="tab-heading"><div class="eyebrow">Workspace history</div><h1>Activity</h1><p>Track form runs, document updates and profile changes in one place.</p></div>
+      <div class="activity-layout">
+        <div class="timeline" id="activityTimeline">
+          <div class="empty-small">Your saved account activity will appear here.</div>
+        </div>
+        <aside class="usage-panel"><h3>Monthly capacity</h3><div class="usage-ring" id="usageRing">0%</div><p id="usagePanelText">You have 5 form runs available on the Free plan.</p><button class="button button-lime button-full" data-go="plans">View plans</button></aside>
+      </div>
+    </section>
+
+    <section class="page" id="page-privacy">
+      <div class="tab-heading"><div class="eyebrow">Your account, your data</div><h1>Privacy & data controls</h1><p>Review what SiftLine stores, export a copy, or permanently delete your account.</p></div>
+      <div class="privacy-controls-grid">
+        <article class="card card-pad"><div class="card-title">Download your data</div><div class="card-sub">Get a JSON export of your profile, document metadata, activity, saved workflows, task and batch summaries, and payment status. Passwords, session identifiers, active form answers and temporary upload contents are excluded.</div><button class="button button-primary privacy-action" id="exportDataBtn">Download account export</button><div class="notice" id="exportNotice" role="status"></div></article>
+        <article class="card card-pad"><div class="card-title">Stored data & providers</div><div class="card-sub">Profile facts, evidence, document metadata, activity summaries and saved workflow links are stored in this deployment's SQLite database. Original uploads are processed from temporary storage. When AI is configured, extracted content or relevant profile facts may be sent to that provider. Check the operator's retention, encryption and provider settings before uploading sensitive documents.</div></article>
+        <article class="card card-pad danger-zone"><div class="card-title">Delete your account</div><div class="card-sub">This permanently removes the account and its database records, including profiles, documents metadata, saved workflows, activity and billing history. Active processing is cancelled where possible. This cannot be undone.</div><button class="button button-danger privacy-action" id="deleteAccountBtn">Permanently delete account</button></article>
+      </div>
+    </section>
+
+    <section class="page" id="page-plans">
+      <div class="tab-heading"><div class="eyebrow">Simple and transparent</div><h1>Plans built around your workflow</h1><p>Start free. Upgrade when you need more form runs each month.</p></div>
+      <div class="plans-grid">
+        <article class="plan-card" id="plan-free"><span class="plan-current hidden" id="current-free">Your plan</span><h3>Free</h3><div class="plan-price">UGX 0 <small>/ month</small></div><p>Try document-based form filling and build your personal data vault.</p><ul><li><span id="plan-free-runs">5</span> form runs each month</li><li><span id="plan-free-docs">10</span> document uploads each month</li><li>Personal profile vault</li><li>Review before submission</li></ul><button class="button button-light button-full" disabled>Included plan</button></article>
+        <article class="plan-card featured" id="plan-pro"><span class="plan-current hidden" id="current-pro">Your plan</span><h3>Pro</h3><div class="plan-price" id="proPlanPrice">Set your price <small>/ 30 days</small></div><p>For active applicants, professionals and people who complete forms regularly.</p><ul><li><span id="plan-pro-runs">200</span> form runs each month</li><li><span id="plan-pro-docs">100</span> document uploads each month</li><li>All Free features</li><li>30-day access after verified payment; manual renewal</li></ul><button class="button button-primary button-full" id="upgradeBtn">Upgrade to Pro</button></article>
+        <article class="plan-card" id="plan-business"><span class="plan-current hidden" id="current-business">Your plan</span><h3>Business · planned</h3><div class="plan-price">Not available</div><p>Multi-seat team features are not implemented in this deployment.</p><ul><li>Shared workflows are not yet available</li><li>Team roles and access controls are not yet available</li><li>Business usage limits are not purchasable</li></ul><button class="button button-outline button-full" id="businessBtn" disabled>Business plan unavailable</button></article>
+      </div>
+      <p class="footnote">Prices are not activated in this build. Configure your payment provider, Pro price ID, tax settings and refund terms before accepting customer payments. A successful payment is confirmed through a verified payment webhook.</p>
+      <div class="card card-pad" style="margin-top:17px"><div class="card-title">Billing settings</div><div class="card-sub" id="billingStatus" style="margin-bottom:13px">Payment provider not configured.</div><button class="button button-outline" id="billingPortalBtn">Renew Pro access</button></div>
+    </section>
+    <footer class="footer"><span>© <span id="year"></span> SiftLine. Evidence, aligned.</span><span>Designed by Tema Innocent</span></footer>
+  </main>
+</div>
+<div class="sample-backdrop" id="sampleBackdrop" role="dialog" aria-modal="true" aria-labelledby="sampleTitle" aria-describedby="sampleDescription">
+  <section class="sample-dialog">
+    <button class="auth-close" id="sampleClose" type="button" aria-label="Close sample walkthrough">×</button>
+    <div class="eyebrow">Isolated sample workspace</div><h2 id="sampleTitle">See the review process</h2>
+    <p id="sampleDescription">This walkthrough uses fictional information only. It is not saved to your profile, sent to an AI provider, recorded in activity, or submitted to any form.</p>
+    <div class="sample-flow">
+      <article><span>Sample source</span><strong>Jordan Example</strong><small>Fictional profile · sample@example.test</small></article>
+      <div aria-hidden="true">→</div>
+      <article><span>Suggested field</span><strong>Contact email</strong><small>sample@example.test · review before use</small></article>
+      <div aria-hidden="true">→</div>
+      <article><span>Your control</span><strong>Review, edit, or skip</strong><small>No destination form is connected in this demo.</small></article>
+    </div>
+    <div class="sample-actions"><button class="button button-primary" id="sampleStartBtn">Add my own trusted information</button><button class="button button-outline" id="sampleDoneBtn">Close walkthrough</button></div>
+  </section>
+</div>
+<div class="modal-backdrop" id="authBackdrop">
+  <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-describedby="authDescription"><button class="auth-close" id="authClose" type="button" aria-label="Close sign-in dialog" title="Close">×</button><div class="auth-logo"><span class="auth-logo-mark"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path class="sift-rail" d="M4 7h20"/><path class="sift-rail" d="M4 14h12"/><path class="sift-rail" d="M4 21h8"/><circle class="sift-signal" cx="21" cy="21" r="4.2"/></svg></span>Sift<span>Line</span></div><h2 id="authTitle">Welcome back</h2><p id="authDescription">Sign in to access your saved profile and uploaded information.</p>
+    <form class="auth-form" id="authForm">
+      <label id="authNameRow" class="hidden" for="authName">Your name<input class="auth-input" id="authName" autocomplete="name" placeholder="Full name"></label>
+      <label id="authEmailRow" for="authEmail">Email address<input class="auth-input" id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+      <div id="authPasswordRow" class="auth-password-row"><label for="authPassword">Password<input class="auth-input" id="authPassword" type="password" minlength="10" autocomplete="current-password" required placeholder="Your password"></label><button id="forgotPasswordBtn" type="button">Forgot password?</button></div>
+      <label id="authPasswordConfirmRow" class="hidden" for="authPasswordConfirm">Confirm new password<input class="auth-input" id="authPasswordConfirm" type="password" minlength="10" autocomplete="new-password" placeholder="Enter your new password"></label>
+      <button class="button button-primary button-full" id="authSubmit">Sign in</button>
+    </form>
+    <div id="authProviders" class="auth-providers"><div class="auth-divider"><span>or continue with</span></div><button class="auth-provider" id="googleSignInBtn" type="button" disabled><span class="google-g" aria-hidden="true">G</span><span id="googleSignInLabel">Google sign-in setup required</span></button><p id="authProviderNote">Google sign-in is unavailable until configured by the site administrator.</p></div>
+    <div class="auth-switch"><span id="authSwitchText">New to SiftLine?</span> <button id="authSwitchBtn" type="button">Create account</button></div><div class="notice" id="authNotice"></div><p class="auth-recovery-note" id="authRecoveryNote">Use the email address linked to your account. Email-address recovery is not available in this deployment.</p></div>
+</div>
+<div class="command-backdrop" id="commandBackdrop" role="dialog" aria-modal="true" aria-label="Search workspace">
+  <div class="command-palette">
+    <div class="command-search-wrap"><span>⌕</span><input class="command-search" id="commandSearch" placeholder="Jump to a workspace action…" autocomplete="off"></div>
+    <div class="command-list" id="commandList">
+      <button class="command-item" data-command="workspace"><span><strong>Open overview</strong><small>Start or manage a form run</small></span><small>G O</small></button>
+      <button class="command-item" data-command="vault"><span><strong>Open data vault</strong><small>Edit profile and evidence</small></span><small>G V</small></button>
+      <button class="command-item" data-command="library"><span><strong>Browse form library</strong><small>Explore supported workflows</small></span><small>G L</small></button>
+      <button class="command-item" data-command="activity"><span><strong>View activity</strong><small>Review recent workspace events</small></span><small>G A</small></button>
+      <button class="command-item" data-command="privacy"><span><strong>Privacy and data</strong><small>Export or delete account data</small></span><small>G P</small></button>
+      <button class="command-item" data-command="upload"><span><strong>Upload documents</strong><small>Add source information</small></span><small>U</small></button>
+    </div>
+    <div class="command-foot"><span>Navigate with ↑ ↓</span><span>Enter to open · Esc to close</span></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $ = (selector) => document.querySelector(selector);
+const state = { user: null, usage: {used:0,limit:5,remaining:5,plan:'free'}, profile: {}, profileUpdatedAt: null, aiConfigured: false, googleAuthConfigured: false, passwordResetConfigured: false, resetToken: null, documents: [], backgroundTasks: [], formTemplates: [], planConfig: null, pendingTemplateFingerprint: null, pageNumber: 1, job: null, formBatchId: null, formBatchPreview: null, authMode: 'login' };
+let backgroundPollTimer = null;
+let formBatchPollTimer = null;
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+function toast(message) { const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),3600); }
+function notice(id,message,type='info') { const el=$('#'+id); if(!el)return; el.textContent=message; el.className=`notice show ${type}`; }
+function clearNotice(id){const el=$('#'+id);if(el)el.className='notice';}
+async function api(url, options={}) { const config={...options,headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),...(options.headers||{})}}; const response=await fetch(url,config); const data=await response.json().catch(()=>({})); if(!response.ok){const error=new Error(data.error||`Request failed (${response.status})`);error.status=response.status;error.data=data;throw error;}return data; }
+function showAuth(mode='login') {
+  state.authMode=mode;
+  const isRegister=mode==='register',isForgot=mode==='forgot',isReset=mode==='reset';
+  const copy={
+    login:['Welcome back','Sign in to access your saved profile and uploaded information.'],
+    register:['Create your SiftLine workspace','Create a private workspace for your profile and forms.'],
+    forgot:['Reset your password','Enter your account email. If a matching account exists, we will send a one-time reset link.'],
+    reset:['Choose a new password','Set a new password to secure your SiftLine account.'],
+  }[mode]||['Welcome back','Sign in to access your saved profile and uploaded information.'];
+  if(isForgot&&!state.passwordResetConfigured)copy[1]='Password recovery email is not configured in this deployment. Contact the site administrator for help.';
+  $('#authTitle').textContent=copy[0];
+  $('#authDescription').textContent=copy[1];
+  $('#authNameRow').classList.toggle('hidden',!isRegister);
+  $('#authEmailRow').classList.toggle('hidden',isReset);
+  $('#authEmail').required=!isReset;
+  $('#authPasswordRow').classList.toggle('hidden',isForgot);
+  $('#authPassword').required=!isForgot;
+  $('#authPassword').autocomplete=isRegister||isReset?'new-password':'current-password';
+  $('#authPassword').placeholder=isRegister||isReset?'At least 10 characters':'Your password';
+  $('#authPasswordConfirmRow').classList.toggle('hidden',!isReset);
+  $('#authPasswordConfirm').required=isReset;
+  $('#forgotPasswordBtn').classList.toggle('hidden',mode!=='login');
+  $('#authProviders').classList.toggle('hidden',!['login','register'].includes(mode));
+  $('#authRecoveryNote').classList.toggle('hidden',!['login','forgot'].includes(mode));
+  $('#authSubmit').textContent=isRegister?'Create account':isForgot?'Send reset link':isReset?'Update password':'Sign in';
+  $('#authSubmit').disabled=isForgot&&!state.passwordResetConfigured;
+  $('#authSwitchText').textContent=isRegister?'Already have an account?':isForgot||isReset?'Remembered your password?':'New to SiftLine?';
+  $('#authSwitchBtn').textContent=isRegister||isForgot||isReset?'Sign in':'Create account';
+  clearNotice('authNotice');
+  $('#authBackdrop').classList.add('show');
+}
+function closeAuth(){if(state.user){$('#authBackdrop').classList.remove('show');return;}$('#authBackdrop').classList.remove('show');if(document.documentElement.classList.contains('dashboard-mode'))location.href='/';}
+$('#authSwitchBtn').addEventListener('click',()=>{if(state.authMode==='reset'){state.resetToken=null;history.replaceState(null,'','/app');}showAuth(state.authMode==='login'?'register':'login');});
+$('#forgotPasswordBtn').addEventListener('click',()=>showAuth('forgot'));
+$('#authClose').addEventListener('click',closeAuth);
+$('#googleSignInBtn').addEventListener('click',()=>{if(state.googleAuthConfigured)location.href='/api/auth/google';});
+async function loadAuthOptions(){try{const options=await api('/api/auth/options');state.googleAuthConfigured=options.googleConfigured===true;state.passwordResetConfigured=options.passwordResetConfigured===true;$('#googleSignInBtn').disabled=!state.googleAuthConfigured;$('#googleSignInLabel').textContent=state.googleAuthConfigured?'Continue with Google':'Google sign-in setup required';$('#authProviderNote').textContent=state.googleAuthConfigured?'Your Google email is used to sign in and link your SiftLine account.':"Google sign-in is unavailable until configured by the site administrator.";$('#authRecoveryNote').textContent=state.passwordResetConfigured?'Password reset links are single-use and expire after 30 minutes.':"Password recovery is unavailable until email delivery is configured. Account email recovery is not available in this deployment.";if(state.authMode==='forgot')$('#authSubmit').disabled=!state.passwordResetConfigured;}catch(error){$('#googleSignInBtn').disabled=true;$('#googleSignInLabel').textContent='Google sign-in unavailable';$('#authProviderNote').textContent=`Could not load sign-in options: ${error.message}`;$('#authRecoveryNote').textContent=`Could not check account recovery setup: ${error.message}`;}}
+$('#authForm').addEventListener('submit',async(e)=>{
+  e.preventDefault();clearNotice('authNotice');
+  const mode=state.authMode,body=mode==='reset'?{token:state.resetToken,password:$('#authPassword').value}:{email:$('#authEmail').value.trim(),password:$('#authPassword').value};
+  if(mode==='register')body.name=$('#authName').value;
+  if(mode==='reset'){body.confirmPassword=$('#authPasswordConfirm').value;if(body.password!==body.confirmPassword){notice('authNotice','The passwords do not match.','error');return;}}
+  $('#authSubmit').disabled=true;
+  try{
+    if(mode==='forgot'){
+      const result=await api('/api/auth/forgot-password',{method:'POST',body:JSON.stringify(body)});
+      notice('authNotice',result.message,'success');
+    }else if(mode==='reset'){
+      await api('/api/auth/reset-password',{method:'POST',body:JSON.stringify(body)});
+      state.resetToken=null;history.replaceState(null,'','/app');$('#authPassword').value='';$('#authPasswordConfirm').value='';showAuth('login');
+      notice('authNotice','Your password has been updated. Sign in with your new password.','success');
+    }else{
+      await api(`/api/auth/${mode}`,{method:'POST',body:JSON.stringify(body)});
+      $('#authBackdrop').classList.remove('show');await loadApp();
+      if(new URLSearchParams(location.search).get('upgrade')==='pro')go('plans');
+      toast(mode==='register'?'Your account is ready.':'Welcome back.');
+    }
+  }catch(err){notice('authNotice',err.message,'error');}
+  finally{$('#authSubmit').disabled=false;}
+});
+function go(page){document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id===`page-${page}`));document.querySelectorAll('[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===page));const labels={workspace:'Overview',vault:'My data vault',library:'Form library',activity:'Activity',privacy:'Privacy & data',plans:'Plans & billing'};$('#crumb').textContent=labels[page]||'Overview';if(page==='vault')renderVault();if(page==='activity')loadActivity();if(page==='library')loadFormTemplates();window.scrollTo({top:0,behavior:'smooth'});}
+async function loadActivity(){const timeline=$('#activityTimeline');timeline.innerHTML='<div class="empty-small">Loading saved activity…</div>';try{const {events}=await api('/api/activity');const labels={document_upload:['Source document processed','A supported source document was processed.','D'],form_run:['Form scan completed','A supported public form was scanned and prepared for review.','F'],form_scan_failed:['Form scan needs attention','A form scan did not complete. Check the form URL and supported-field guidance.','!'],profile_updated:['Profile updated','Saved profile information was edited.','P'],form_submit:['Submission action sent','A confirmed form submission action was sent; verify the destination response.','↗'],form_template_saved:['Reusable workflow saved','A private form link and first-page question fingerprint were saved; answers were not.','T'],form_template_used:['Reusable workflow used','A saved workflow was rescanned for review.','T'],form_template_deleted:['Reusable workflow deleted','A saved form link and question fingerprint were removed.','T']};const rows=events.filter(event=>labels[event.event_type]).map(event=>{const [title,detail,icon]=labels[event.event_type];const date=new Date(event.created_at);return `<div class="timeline-row"><div class="timeline-icon">${escapeHtml(icon)}</div><div class="timeline-body"><strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p><small>${escapeHtml(date.toLocaleString())}</small></div></div>`;});timeline.innerHTML=rows.length?rows.join(''):'<div class="empty-small">No saved activity yet. Process a document or scan a form to start your history.</div>';}catch(error){timeline.innerHTML=`<div class="empty-small">Could not load saved activity: ${escapeHtml(error.message)}</div>`;}}
+function updateSetupRail(){const rail=$('#setupRail');if(!rail)return;const hasProfile=Boolean(state.profile.fullName||state.profile.email||state.profile.phone||state.profile.location);let progress=20,label='Add a source or a few trusted facts',current=1;if(state.documents.length||hasProfile){progress=55;label='Review your profile and evidence';current=2;}if(state.job){progress=88;label='Review matched fields before filling';current=3;}rail.style.setProperty('--progress',`${progress}%`);$('#setupLabel').textContent=label;rail.querySelectorAll('.setup-step').forEach((step,index)=>{step.classList.toggle('done',index<current-1);step.classList.toggle('current',index===current-1);});}
+document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>go(el.dataset.page)));
+document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',()=>go(el.dataset.go)));
+$('#accountBtn').addEventListener('click',async()=>{if(!state.user){showAuth();return;}if(confirm('Sign out of SiftLine?')){await api('/api/auth/logout',{method:'POST'});state.user=null;state.job=null;state.formBatchId=null;state.formBatchPreview=null;if(formBatchPollTimer)clearTimeout(formBatchPollTimer);formBatchPollTimer=null;clearBatchSensitiveUi();state.backgroundTasks=[];renderBackgroundTasks();updateBackgroundTaskPolling();showAuth();}});
+function profileFieldCount(profile){let count=0;for(const key of ['fullName','email','phone','location','dateOfBirth','nationality','professionalSummary'])if(profile[key])count++;count+=(profile.skills||[]).length?1:0;count+=(profile.education||[]).length?1:0;count+=(profile.experience||[]).length?1:0;return count;}
+function renderProfileSummary(){const p=state.profile||{};const items=[['Full name',p.fullName],['Email',p.email],['Phone',p.phone],['Skills',(p.skills||[]).slice(0,5).join(', ')]];$('#profileSummary').innerHTML=items.map(([label,value])=>`<div class="profile-item"><small>${escapeHtml(label)}</small><strong>${escapeHtml(value||'Not added')}</strong></div>`).join('');$('#statFields').textContent=profileFieldCount(p);}
+function prettySize(n){if(n<1024)return `${n} B`;if(n<1024*1024)return `${(n/1024).toFixed(1)} KB`;return `${(n/1024/1024).toFixed(1)} MB`;}
+function renderFiles(targetId){const target=$('#'+targetId);if(!state.documents.length){target.innerHTML='<div class="empty-small">No documents uploaded yet.</div>';return;}target.innerHTML=state.documents.map(doc=>`<div class="file-item"><div class="file-symbol">${escapeHtml((doc.file_type||'').replace('.','').slice(0,4)||'FILE')}</div><div class="file-meta"><strong title="${escapeHtml(doc.filename)}">${escapeHtml(doc.filename)}</strong><small>${prettySize(doc.file_size)} · Added ${new Date(doc.created_at).toLocaleDateString()}</small></div><button class="delete-doc" data-delete-doc="${escapeHtml(doc.id)}" title="Remove document" aria-label="Remove ${escapeHtml(doc.filename)}">×</button></div>`).join('');target.querySelectorAll('[data-delete-doc]').forEach(btn=>btn.addEventListener('click',()=>deleteDocument(btn.dataset.deleteDoc)));}
+function renderBackgroundTasks(){const tasks=state.backgroundTasks||[];const labels={queued:'Waiting to process',processing:'Processing documents',completed:'Ready to review',failed:'Needs attention'};const list=$('#backgroundTaskList');if(list)list.innerHTML=tasks.length?tasks.slice(0,5).map(task=>{const progress=Math.max(0,Math.min(100,Number(task.progress)||0));const count=Number(task.itemCount)||0;let detail=task.status==='queued'?'This task will run on the SiftLine server while the deployment is online.':task.status==='processing'?'Processing continues on the server while you browse elsewhere or close this tab.':task.status==='failed'?'Could not process this upload. Check supported file types and try again.':task.extractionMode==='basic'?'Complete. Basic extraction was used; review every suggested fact and source.':'Complete. Review extracted facts and their source evidence in your data vault.';return `<article class="background-task-item"><div class="background-task-head"><strong>${escapeHtml(labels[task.status]||'Document task')}</strong><span>${count} document${count===1?'':'s'} · ${task.status==='completed'?'100%':`${progress}%`}</span></div><p>${escapeHtml(detail)}</p>${task.status==='queued'||task.status==='processing'?`<div class="background-task-progress" role="progressbar" aria-label="Document processing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><i style="width:${progress}%"></i></div>`:''}</article>`;}).join(''):'<div class="empty-small">No document processing tasks yet.</div>';const statusButton=$('#backgroundTaskStatus');if(!statusButton)return;const active=tasks.filter(task=>task.status==='queued'||task.status==='processing');if(active.length){const count=active.reduce((total,task)=>total+(Number(task.itemCount)||0),0);statusButton.textContent=`${count} document${count===1?'':'s'} processing`;statusButton.classList.add('show');}else if(tasks[0]?.status==='failed'){statusButton.textContent='A document task needs attention';statusButton.classList.add('show');}else if(tasks[0]?.status==='completed'){statusButton.textContent='Recent upload is ready to review';statusButton.classList.add('show');}else{statusButton.textContent='';statusButton.classList.remove('show');}}
+function updateBackgroundTaskPolling(){const pending=state.backgroundTasks.some(task=>task.status==='queued'||task.status==='processing');if(pending&&!backgroundPollTimer){backgroundPollTimer=setInterval(()=>{if(document.visibilityState==='visible')loadBackgroundTasks(true);},2500);}else if(!pending&&backgroundPollTimer){clearInterval(backgroundPollTimer);backgroundPollTimer=null;}}
+async function refreshWorkspaceAfterBackgroundTask(){const [me,profileData]=await Promise.all([api('/api/me'),api('/api/profile')]);const editorIsDirty=Boolean(state.profileUpdatedAt)&&profileFormIsDirty();state.usage=me.usage;state.documents=profileData.documents;if(!editorIsDirty){state.profile=profileData.profile;state.profileUpdatedAt=profileData.updatedAt;renderVault();}else{notice('profileNotice','A background task updated your saved profile while you had unsaved edits. Reload the latest profile before saving.','info');}renderFiles('fileList');renderFiles('vaultFileList');renderProfileSummary();renderUsage();updateSetupRail();}
+async function loadBackgroundTasks(refreshOnCompletion=false){const previous=new Map(state.backgroundTasks.map(task=>[task.id,task.status]));try{const {tasks}=await api('/api/background-tasks');state.backgroundTasks=tasks;renderBackgroundTasks();updateBackgroundTaskPolling();const completed=tasks.filter(task=>task.status==='completed'&&previous.get(task.id)&&previous.get(task.id)!=='completed');const failed=tasks.filter(task=>task.status==='failed'&&previous.get(task.id)&&previous.get(task.id)!=='failed');if(refreshOnCompletion&&completed.length){await refreshWorkspaceAfterBackgroundTask();toast('Document processing finished. Review the extracted facts and sources.');}if(refreshOnCompletion&&failed.length)toast('A document task needs attention. Review its status and try again.');}catch(error){if(!state.user)return;const statusButton=$('#backgroundTaskStatus');statusButton.textContent=`Background status unavailable: ${error.message}`;statusButton.classList.add('show');}}
+function renderUsage(){const u=state.usage;$('#statDocs').textContent=state.documents.length;$('#statRuns').textContent=`${u.used} / ${u.limit}`;$('#statRunsHint').textContent=`${u.remaining} runs remaining this month`;$('#sidePlan').textContent=`${(u.plan||'free').toUpperCase()} workspace`;$('#sideUsage').textContent=`${u.remaining} of ${u.limit} monthly form runs remaining.`;$('#statFields').textContent=profileFieldCount(state.profile||{});for(const plan of ['free','pro','business'])$('#current-'+plan).classList.toggle('hidden',u.plan!==plan);$('#billingStatus').textContent=window.__billingConfigured?'Flutterwave checkout is configured. Pro access lasts 30 days and can be renewed manually.':'Flutterwave is not configured. Set your merchant key and Pro price before accepting payments.';$('#billingPortalBtn').disabled=!window.__billingConfigured;$('#proPlanPrice').innerHTML=window.__proPrice?`${escapeHtml(window.__currency)} ${Number(window.__proPrice).toLocaleString()} <small>/ 30 days</small>`:'Set your price <small>/ 30 days</small>';$('#upgradeBtn').textContent=state.usage.plan==='pro'?'Renew Pro access':'Upgrade to Pro';const percent=u.limit?Math.min(100,Math.round((u.used/u.limit)*100)):0;if($('#usageRing')){$('#usageRing').textContent=`${percent}%`;$('#usageRing').style.background=`radial-gradient(circle,#30312d 58%,transparent 60%),conic-gradient(#e29a80 0 ${percent}%,#484942 ${percent}% 100%)`;}if($('#usagePanelText'))$('#usagePanelText').textContent=`${u.remaining} of ${u.limit} form runs remain on the ${(u.plan||'free').toUpperCase()} plan.`;}
+async function loadApp(){const me=await api('/api/me');state.user=me.user;state.usage=me.usage;state.profile=me.profile||{};state.aiConfigured=me.aiConfigured;window.__billingConfigured=me.billingConfigured;window.__proPrice=me.proPrice;window.__currency=me.currency;$('#userName').textContent=me.user.name;$('#userEmail').textContent=me.user.email;$('#avatar').textContent=(me.user.name||'F').slice(0,1).toUpperCase();$('#todayLabel').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'short',day:'numeric'}).format(new Date());const profile=await api('/api/profile');state.profile=profile.profile;state.profileUpdatedAt=profile.updatedAt;state.documents=profile.documents;renderFiles('fileList');renderProfileSummary();renderUsage();renderVault();updateSetupRail();await Promise.all([loadBackgroundTasks(),loadFormBatchHistory(),loadFormTemplates(),loadPlanConfiguration()]);}
+async function loadPlanConfiguration(){try{const result=await api('/api/billing/plans');state.planConfig=result;for(const id of ['free','pro','business']){const plan=result.plans.find(item=>item.id===id);if(!plan)continue;const runs=$(`#plan-${id}-runs`),docs=$(`#plan-${id}-docs`);if(runs)runs.textContent=Number(plan.monthlyRuns).toLocaleString();if(docs)docs.textContent=Number(plan.monthlyDocuments).toLocaleString();}}catch(error){$('#billingStatus').textContent=`Plan limits could not be loaded: ${error.message}`;}}
+function renderFormTemplates(){
+  const list=$('#savedWorkflowList');
+  if(!state.formTemplates.length){list.innerHTML='<div class="empty-small">No saved workflows yet. Scan a form and choose “Save workflow” to reuse its link and detect first-page changes later.</div>';return;}
+  list.innerHTML=state.formTemplates.map(template=>`<article class="saved-workflow-card" data-workflow-category="${escapeHtml(template.category)}"><span class="workflow-category">${escapeHtml(template.category)}</span><h3>${escapeHtml(template.name)}</h3><p>${escapeHtml(template.title)} · used ${template.useCount} time${template.useCount===1?'':'s'}${template.lastUsedAt?` · last used ${escapeHtml(new Date(template.lastUsedAt).toLocaleDateString())}`:''}</p><div class="workflow-actions"><button class="button button-primary" data-use-workflow="${escapeHtml(template.id)}">Use and rescan</button><button class="button button-outline" data-delete-workflow="${escapeHtml(template.id)}">Delete</button></div></article>`).join('');
+  list.querySelectorAll('[data-use-workflow]').forEach(button=>button.addEventListener('click',()=>useFormTemplate(button.dataset.useWorkflow)));
+  list.querySelectorAll('[data-delete-workflow]').forEach(button=>button.addEventListener('click',()=>deleteFormTemplate(button.dataset.deleteWorkflow)));
+  filterLibrary(document.querySelector('.workspace-chip.active')?.dataset.category||'All');
+}
+async function loadFormTemplates(){
+  if(!state.user)return;
+  try{const result=await api('/api/form-templates');state.formTemplates=result.templates;renderFormTemplates();}
+  catch(error){$('#savedWorkflowList').innerHTML=`<div class="notice show error">Saved workflows could not be loaded: ${escapeHtml(error.message)}</div>`;}
+}
+async function useFormTemplate(id){
+  try{
+    const result=await api(`/api/form-templates/${encodeURIComponent(id)}/use`,{method:'POST',body:JSON.stringify({})});
+    if(state.job){await api('/api/forms/close',{method:'POST',body:JSON.stringify({jobId:state.job})}).catch(()=>{});state.job=null;}
+    state.pendingTemplateFingerprint=result.template.schemaFingerprint;
+    $('#formUrl').value=result.template.url;
+    go('workspace');
+    $('#formReview').classList.remove('show');
+    await scanForm();
+  }catch(error){toast(error.message);}
+}
+async function deleteFormTemplate(id){
+  if(!confirm('Delete this saved workflow? This removes its saved form link and question fingerprint.'))return;
+  try{await api(`/api/form-templates/${encodeURIComponent(id)}`,{method:'DELETE'});state.formTemplates=state.formTemplates.filter(template=>template.id!==id);renderFormTemplates();toast('Saved workflow deleted.');}
+  catch(error){toast(error.message);}
+}
+function renderBatchPreview(batch){
+  state.formBatchId=batch.id;
+  state.formBatchPreview=batch;
+  $('#batchReview').classList.remove('hidden');
+  $('#batchReviewSummary').textContent=`${batch.rowCount} records for “${batch.title}”. Review every row before sending; this preview expires in ${Math.max(1,Math.ceil(batch.expiresInSeconds/60))} minutes.`;
+  const mapped=batch.mappings.filter(item=>item.header).map(item=>`${item.header} → ${item.title}`);
+  const unused=batch.unusedHeaders.length?` Unsubmitted columns: ${batch.unusedHeaders.join(', ')}.`:'';
+  $('#batchMappingNote').textContent=`Mapped fields: ${mapped.join('; ')||'none'}.${unused} Checkbox choices in a cell must be separated with |.`;
+  const headerCells=['Row',...batch.headers].map(value=>`<th scope="col">${escapeHtml(value)}</th>`).join('');
+  const rows=batch.previewRows.map((row,index)=>`<tr><th scope="row">${index+1}</th>${batch.headers.map(header=>`<td>${escapeHtml(row[header]||'')}</td>`).join('')}</tr>`).join('');
+  $('#batchPreviewTable').innerHTML=`<caption class="sr-only">All ${batch.rowCount} records prepared for this Google Form batch</caption><thead><tr>${headerCells}</tr></thead><tbody>${rows}</tbody>`;
+  $('#confirmBatchBtn').textContent=`Confirm and submit ${batch.rowCount} responses`;
+  $('#confirmBatchBtn').classList.remove('hidden');
+  $('#confirmBatchBtn').disabled=false;
+  $('#discardBatchBtn').classList.remove('hidden');
+  $('#cancelBatchBtn').classList.add('hidden');
+  clearNotice('batchProgressNotice');
+}
+function clearBatchSensitiveUi(){
+  $('#batchCsvText').value='';
+  $('#batchCsvFile').value='';
+  $('#batchPreviewTable').replaceChildren();
+  state.formBatchPreview=null;
+}
+function renderBatchProgress(batch){
+  $('#batchReview').classList.remove('hidden');
+  const detail=`${batch.message} ${batch.completed} of ${batch.total} responses confirmed; ${batch.attempted} attempted.`;
+  const type=batch.status==='completed'?'success':(['running','cancel_requested'].includes(batch.status)?'info':'error');
+  notice('batchProgressNotice',detail,type);
+  const active=['running','cancel_requested'].includes(batch.status);
+  $('#confirmBatchBtn').classList.add('hidden');
+  $('#discardBatchBtn').classList.add('hidden');
+  $('#cancelBatchBtn').classList.toggle('hidden',!active);
+}
+function renderBatchHistory(batches){
+  const list=$('#batchHistory');
+  list.innerHTML=batches.length?batches.map(batch=>`<article class="batch-history-item"><strong>Google Forms batch · ${escapeHtml(batch.status.replace(/_/g,' '))}</strong><small>${batch.completed} of ${batch.total} responses confirmed · ${batch.attempted} attempted · ${escapeHtml(new Date(batch.createdAt).toLocaleString())}</small><small>${escapeHtml(batch.message)}</small>${batch.status==='prepared'?`<div class="batch-actions"><button class="button button-outline" data-batch-open="${escapeHtml(batch.id)}">Review batch</button><button class="button button-danger" data-batch-discard="${escapeHtml(batch.id)}">Discard</button></div>`:''}</article>`).join(''):'<div class="empty-small">No batch activity yet.</div>';
+}
+async function loadFormBatchHistory(){
+  if(!state.user)return;
+  try{
+    const {batches}=await api('/api/form-batches');
+    renderBatchHistory(batches);
+    const active=batches.find(batch=>['running','cancel_requested'].includes(batch.status));
+    if(active){
+      state.formBatchId=active.id;
+      renderBatchProgress(active);
+      startFormBatchPolling(active.id);
+      return;
+    }
+    if(!state.formBatchPreview){
+      const prepared=batches.find(batch=>batch.status==='prepared');
+      if(prepared){
+        const preview=await api(`/api/form-batches/${encodeURIComponent(prepared.id)}/preview`);
+        renderBatchPreview(preview);
+      }
+    }
+  }catch(error){notice('batchNotice',`Could not load batch status: ${error.message}`,'error');}
+}
+async function prepareFormBatch(){
+  const url=$('#batchFormUrl').value.trim();
+  const file=$('#batchCsvFile').files[0];
+  const csvText=file?await file.text():$('#batchCsvText').value;
+  if(!url){notice('batchNotice','Enter the public Google Form URL first.','error');return;}
+  if(!csvText.trim()){notice('batchNotice','Upload a CSV or paste the recovery rows first.','error');return;}
+  const button=$('#prepareBatchBtn');
+  button.disabled=true;
+  button.textContent='Checking form and records…';
+  clearNotice('batchNotice');
+  try{
+    const batch=await api('/api/form-batches/prepare',{method:'POST',body:JSON.stringify({url,csvText})});
+    state.usage=batch.usage||state.usage;
+    renderUsage();
+    renderBatchPreview(batch);
+    notice('batchNotice','The form and all records passed validation. Review the complete table before confirming.','success');
+    await loadFormBatchHistory();
+  }catch(error){
+    if(error.data?.usage){state.usage=error.data.usage;renderUsage();}
+    notice('batchNotice',error.message,'error');
+  }finally{
+    button.disabled=false;
+    button.textContent='Validate and preview batch';
+  }
+}
+function startFormBatchPolling(id){
+  if(formBatchPollTimer)clearTimeout(formBatchPollTimer);
+  formBatchPollTimer=setTimeout(()=>pollFormBatch(id),1200);
+}
+async function pollFormBatch(id){
+  if(state.formBatchId!==id)return;
+  try{
+    const batch=await api(`/api/form-batches/${encodeURIComponent(id)}`);
+    renderBatchProgress(batch);
+    if(['running','cancel_requested'].includes(batch.status)){
+      startFormBatchPolling(id);
+      return;
+    }
+    formBatchPollTimer=null;
+    state.formBatchId=null;
+    clearBatchSensitiveUi();
+    const me=await api('/api/me');
+    state.usage=me.usage;
+    renderUsage();
+    await loadFormBatchHistory();
+  }catch(error){
+    formBatchPollTimer=null;
+    notice('batchProgressNotice',`Could not refresh batch status: ${error.message}. Check Recent batch activity before retrying.`, 'error');
+  }
+}
+$('#prepareBatchBtn').addEventListener('click',prepareFormBatch);
+$('#confirmBatchBtn').addEventListener('click',async()=>{
+  const batch=state.formBatchPreview;
+  if(!batch)return;
+  if(!confirm(`Submit all ${batch.rowCount} reviewed recovery records to “${batch.title}”? Confirm that you have permission to send these records. This confirmation applies to this batch only; future batches require their own review and confirmation.`))return;
+  $('#confirmBatchBtn').disabled=true;
+  try{
+    const result=await api(`/api/form-batches/${encodeURIComponent(batch.id)}/confirm`,{method:'POST',body:JSON.stringify({confirm:true})});
+    state.formBatchId=result.id;
+    if(result.usage){state.usage=result.usage;renderUsage();}
+    renderBatchProgress({ ...result, completed:0, attempted:0 });
+    await loadFormBatchHistory();
+    startFormBatchPolling(result.id);
+  }catch(error){
+    $('#confirmBatchBtn').disabled=false;
+    notice('batchProgressNotice',error.message,'error');
+  }
+});
+$('#discardBatchBtn').addEventListener('click',async()=>{
+  if(!state.formBatchId)return;
+  try{
+    await api(`/api/form-batches/${encodeURIComponent(state.formBatchId)}`,{method:'DELETE'});
+    state.formBatchId=null;
+    state.formBatchPreview=null;
+    $('#batchReview').classList.add('hidden');
+    clearBatchSensitiveUi();
+    await loadFormBatchHistory();
+  }catch(error){notice('batchProgressNotice',error.message,'error');}
+});
+$('#cancelBatchBtn').addEventListener('click',async()=>{
+  if(!state.formBatchId)return;
+  $('#cancelBatchBtn').disabled=true;
+  try{
+    const result=await api(`/api/form-batches/${encodeURIComponent(state.formBatchId)}/cancel`,{method:'POST',body:JSON.stringify({})});
+    notice('batchProgressNotice',result.message,'info');
+  }catch(error){notice('batchProgressNotice',error.message,'error');}
+  finally{$('#cancelBatchBtn').disabled=false;}
+});
+$('#batchHistory').addEventListener('click',async(event)=>{
+  const open=event.target.closest('[data-batch-open]');
+  const discard=event.target.closest('[data-batch-discard]');
+  try{
+    if(open){
+      const preview=await api(`/api/form-batches/${encodeURIComponent(open.dataset.batchOpen)}/preview`);
+      renderBatchPreview(preview);
+    }else if(discard){
+      await api(`/api/form-batches/${encodeURIComponent(discard.dataset.batchDiscard)}`,{method:'DELETE'});
+      state.formBatchId=null;
+      state.formBatchPreview=null;
+      $('#batchReview').classList.add('hidden');
+      clearBatchSensitiveUi();
+      await loadFormBatchHistory();
+    }
+  }catch(error){notice('batchNotice',error.message,'error');}
+});
+async function deleteDocument(id){if(!confirm('Remove this document from your document list? Extracted profile details may remain until you edit or clear them.'))return;try{await api(`/api/documents/${encodeURIComponent(id)}`,{method:'DELETE'});const data=await api('/api/profile');state.documents=data.documents;state.profile=data.profile;state.profileUpdatedAt=data.updatedAt;renderVault();renderFiles('fileList');renderProfileSummary();renderUsage();toast('Document removed.');}catch(err){toast(err.message);}}
+$('#browseBtn').addEventListener('click',(e)=>{e.preventDefault();$('#fileInput').click();});$('#vaultUploadBtn').addEventListener('click',()=>$('#fileInput').click());
+$('#fileInput').addEventListener('change',()=>uploadFiles([...$('#fileInput').files]));
+const zone=$('#uploadZone');['dragenter','dragover'].forEach(event=>zone.addEventListener(event,e=>{e.preventDefault();zone.classList.add('drag');}));['dragleave','drop'].forEach(event=>zone.addEventListener(event,e=>{e.preventDefault();zone.classList.remove('drag');}));zone.addEventListener('drop',e=>uploadFiles([...e.dataTransfer.files]));
+async function uploadFiles(files){if(!files.length)return;const form=new FormData();files.slice(0,8).forEach(file=>form.append('files',file));$('#backgroundTaskList').innerHTML='<div class="empty-small">Uploading securely and starting background processing…</div>';try{const result=await api('/api/documents/queue',{method:'POST',body:form});state.backgroundTasks=[result.task,...state.backgroundTasks.filter(task=>task.id!==result.task.id)];renderBackgroundTasks();updateBackgroundTaskPolling();toast('Document processing started. You can keep working or leave this tab.');await loadBackgroundTasks(true);}catch(err){toast(err.message);renderBackgroundTasks();}finally{$('#fileInput').value='';}}
+$('#formUrl').addEventListener('input',()=>{state.pendingTemplateFingerprint=null;});
+$('#clearFormBtn').addEventListener('click',()=>{$('#formUrl').value='';state.pendingTemplateFingerprint=null;clearNotice('workspaceNotice');});
+$('#scanBtn').addEventListener('click',scanForm);
+$('#saveWorkflowBtn').addEventListener('click',()=>{$('#workflowSaveForm').classList.toggle('hidden');if(!$('#workflowSaveForm').classList.contains('hidden'))$('#workflowName').focus();});
+$('#cancelWorkflowSaveBtn').addEventListener('click',()=>{$('#workflowSaveForm').classList.add('hidden');});
+$('#saveWorkflowConfirmBtn').addEventListener('click',async()=>{
+  const button=$('#saveWorkflowConfirmBtn');
+  if(!state.job)return;
+  button.disabled=true;
+  try{
+    const result=await api('/api/form-templates',{method:'POST',body:JSON.stringify({jobId:state.job,name:$('#workflowName').value,category:$('#workflowCategory').value})});
+    state.formTemplates=[result.template,...state.formTemplates.filter(template=>template.id!==result.template.id)];
+    renderFormTemplates();
+    $('#workflowSaveForm').classList.add('hidden');
+    $('#workflowName').value='';
+    toast('Private workflow saved. Answers were not stored.');
+  }catch(error){notice('reviewNotice',error.message,'error');}
+  finally{button.disabled=false;}
+});
+async function scanForm(){const url=$('#formUrl').value.trim();if(!url){notice('workspaceNotice','Paste a public HTTPS form URL first.','error');return;}if(!state.documents.length&&!state.profile.fullName&&!state.profile.email){notice('workspaceNotice','Upload a source document first, or complete your profile manually in My data vault.','info');}$('#scanBtn').disabled=true;$('#scanBtn').textContent='Scanning form…';document.querySelector('.workspace-grid')?.classList.add('scan-state','scanning');document.querySelector('.live-status span').textContent='Scanning';clearNotice('workspaceNotice');try{const expectedFingerprint=state.pendingTemplateFingerprint;const result=await api('/api/forms/preview',{method:'POST',body:JSON.stringify({url})});state.pendingTemplateFingerprint=null;state.job=result.jobId;renderUsageFrom(result.usage);renderQuestionPage(result);updateSetupRail();$('#formReview').classList.add('show');$('#formReview').scrollIntoView({behavior:'smooth',block:'start'});document.querySelector('.live-status span').textContent='Review ready';if(expectedFingerprint&&expectedFingerprint!==result.schemaFingerprint)notice('reviewNotice','The saved workflow’s first-page questions have changed. Recheck every field and suggestion before filling.','info');else notice('reviewNotice','Form scanned. Check each suggested answer and source before autofilling.','success');}catch(err){notice('workspaceNotice',err.message,'error');document.querySelector('.live-status span').textContent='Needs attention';if(err.data?.usage)renderUsageFrom(err.data.usage);}finally{$('#scanBtn').disabled=false;$('#scanBtn').textContent='Scan and prepare answers ↗';document.querySelector('.workspace-grid')?.classList.remove('scanning');setTimeout(()=>{if(document.querySelector('.live-status span').textContent!=='Needs attention')document.querySelector('.live-status span').textContent='Ready';},5000);}}
+function renderUsageFrom(usage){if(usage){state.usage=usage;renderUsage();}}
+function resetFormFillProgress(){const panel=$('#fillProgressPanel');panel.className='fill-progress';$('#fillProgressTitle').textContent='Preparing supported fields…';$('#fillProgressCount').textContent='0 / 0';$('#fillProgressMessage').textContent='SiftLine fills only the fields you reviewed. Submission is always separate.';$('#fillProgressBar').style.width='0%';$('#fillProgressTrack').setAttribute('aria-valuenow','0');}
+function renderFormFillProgress(progress){const panel=$('#fillProgressPanel'),completed=Math.max(0,Number(progress.completed)||0),total=Math.max(0,Number(progress.total)||0),status=progress.status||'idle',percent=status==='completed'?100:total?Math.min(100,Math.round(completed/total*100)):0;const messages={filling:'Filling the reviewed fields on the open form…',moving:'Opening the next form section…',completed:'Fill attempt complete. Review processed fields on the destination form.',failed:'Filling stopped. Review the error details and destination form.'};panel.className=`fill-progress show${status==='completed'?' done':''}${status==='failed'?' error':''}`;$('#fillProgressTitle').textContent=messages[status]||'Preparing supported fields…';$('#fillProgressCount').textContent=`${completed} / ${total}`;$('#fillProgressMessage').textContent='Progress reflects the form controls SiftLine processed. Final submission always requires your confirmation.';$('#fillProgressBar').style.width=`${percent}%`;$('#fillProgressTrack').setAttribute('aria-valuenow',String(percent));}
+async function watchFormFillProgress(jobId,isRequestSettled){let firstPoll=true;while(firstPoll||!isRequestSettled()){firstPoll=false;try{const progress=await api(`/api/forms/progress/${encodeURIComponent(jobId)}`);renderFormFillProgress(progress);if(progress.status==='completed'||progress.status==='failed'||isRequestSettled())return;}catch(error){if(error.status!==404)toast('Live progress updates are unavailable. Waiting for the form result.');return;}await new Promise(resolve=>setTimeout(resolve,280));}}
+function renderQuestionPage(result){
+resetFormFillProgress();
+state.job=result.jobId;state.questions=result.questions;state.pageNumber=result.pageNumber||1;$('#reviewTitle').textContent=result.title||'Web Form';$('#reviewStatus').textContent=`Page ${result.pageNumber} · ${result.questions.length} question${result.questions.length===1?'':'s'} · Review answers below`;$('#saveWorkflowBtn').classList.toggle('hidden',state.pageNumber!==1);const compatibility=result.compatibility||{recognized:result.questions.length,ready:0,needsReview:result.questions.length};$('#compatibilitySummary').textContent=`${compatibility.recognized} supported controls detected · ${compatibility.ready} ready · ${compatibility.needsReview} need review. Some custom or unsupported controls may not appear in this scan.`;
+$('#questionList').innerHTML=result.questions.map((q)=>{const answer=q.answer??'';const low=(q.confidence||0)<.55;const badge=answer?`${Math.round((q.confidence||0)*100)}% match`:'Needs your input';let control='';if(q.kind==='radio'||q.kind==='dropdown'||q.kind==='boolean'){control=`<select class="answer-input" data-answer="${escapeHtml(q.id)}"><option value="">Choose an answer…</option>${(q.options||[]).map(opt=>`<option value="${escapeHtml(opt)}" ${String(answer)===opt?'selected':''}>${escapeHtml(opt)}</option>`).join('')}</select>`;}else if(q.kind==='checkbox'){const selected=Array.isArray(answer)?answer:[];control=`<div class="option-list">${(q.options||[]).map(opt=>`<label class="option-pill"><input type="checkbox" data-check-question="${escapeHtml(q.id)}" value="${escapeHtml(opt)}" ${selected.includes(opt)?'checked':''}>${escapeHtml(opt)}</label>`).join('')}</div>`;}else{const draftable=q.kind==='textarea'&&/\b(why|how|describe|explain|tell (?:us|me)|motivation|interest|passion|goals?|statement|summari[sz]e|what makes you|experience|strengths?|challenges?|accomplishments?)\b/i.test(q.title);const draftButton=draftable?`<div class="draft-answer-row"><button class="button button-outline" type="button" data-draft-answer="${escapeHtml(q.id)}" ${state.aiConfigured?'':'disabled'}>${state.aiConfigured?'Draft from saved facts':'AI drafting unavailable'}</button><span class="draft-answer-note">${state.aiConfigured?'AI uses relevant profile details. Verify every claim before filling.':'Configure an AI provider to enable grounded drafts.'}</span></div>`:'';control=`<textarea class="answer-input" data-answer="${escapeHtml(q.id)}" rows="${q.kind==='textarea'?3:1}" placeholder="${q.required?'Required — enter an answer':'No matching data found. Add an answer if needed.'}">${escapeHtml(Array.isArray(answer)?answer.join(', '):answer)}</textarea>${draftButton}`;}return `<article class="question-card"><div class="question-head"><div class="question-title">${escapeHtml(q.title)}${q.required?'<span class="required">Required</span>':''}</div><span class="confidence ${low?'low':''}">${escapeHtml(badge)}</span></div><div class="question-source">${escapeHtml(q.source||'No source evidence')} · ${escapeHtml(q.reason||'')}</div>${control}</article>`;}).join('');
+document.querySelectorAll('[data-draft-answer]').forEach(button=>button.addEventListener('click',()=>draftQuestionAnswer(button.dataset.draftAnswer,button)));
+$('#fillPageBtn').classList.remove('hidden');$('#fillPageBtn').disabled=false;$('#fillPageBtn').textContent='Fill this page →';$('#submitFormBtn').classList.add('hidden');$('#reviewFooterText').textContent=result.hasNext?'Review the answers, then fill this page. SiftLine will move to the next section; it will not submit the form automatically.':'Review the final page carefully. Submission is a separate action that requires your confirmation.';}
+async function draftQuestionAnswer(questionId,button){const input=document.querySelector(`[data-answer="${CSS.escape(questionId)}"]`);if(!input)return;button.disabled=true;button.textContent='Drafting…';try{const result=await api('/api/forms/draft-answer',{method:'POST',body:JSON.stringify({jobId:state.job,questionId})});input.value=result.answer;input.dispatchEvent(new Event('input',{bubbles:true}));notice('reviewNotice','AI draft added to the review field. Verify every statement; it has not been filled into the destination form.','info');}catch(error){notice('reviewNotice',error.message,'error');}finally{button.disabled=!state.aiConfigured;button.textContent=state.aiConfigured?'Draft from saved facts':'AI drafting unavailable';}}
+function collectAnswers(){return (state.questions||[]).map(q=>{if(q.kind==='checkbox'){return{id:q.id,answer:[...document.querySelectorAll(`[data-check-question="${CSS.escape(q.id)}"]:checked`)].map(el=>el.value)};}const input=document.querySelector(`[data-answer="${CSS.escape(q.id)}"]`);return{id:q.id,answer:input?input.value:''};});}
+$('#fillPageBtn').addEventListener('click',async()=>{if(!state.job)return;const btn=$('#fillPageBtn'),jobId=state.job,pageTotal=state.questions?.length||0;btn.disabled=true;btn.textContent='Filling…';renderFormFillProgress({status:'filling',completed:0,total:pageTotal});clearNotice('reviewNotice');let requestSettled=false;try{const request=api('/api/forms/fill',{method:'POST',body:JSON.stringify({jobId,answers:collectAnswers()})}).then(result=>{requestSettled=true;return result;},error=>{requestSettled=true;throw error;});const [result]=await Promise.all([request,watchFormFillProgress(jobId,()=>requestSettled)]);renderFormFillProgress({status:'completed',completed:pageTotal,total:pageTotal});if(result.page){renderQuestionPage(result.page);notice('reviewNotice',`Page ${result.page.pageNumber-1} filled. Review the next page.`, 'success');}else{if(result.hasNext||result.errors?.length){btn.classList.remove('hidden');$('#submitFormBtn').classList.add('hidden');notice('reviewNotice',result.errors?.length?`Filled ${result.filled.length} fields. ${result.errors.length} field(s) need attention. Edit the answers and retry.`:'This page still has a Next step. Check required fields and continue when ready.','info');}else{btn.classList.add('hidden');if(result.readyToSubmit)$('#submitFormBtn').classList.remove('hidden');notice('reviewNotice',result.errors?.length?`Filled ${result.filled.length} fields. ${result.errors.length} field(s) could not be filled; check the notes and complete them manually.`:result.message,'success');}$('#reviewFooterText').textContent='The form has not been submitted. Review the answers in the opened form, then use the separate confirmation button or submit manually.';}if(result.errors?.length)toast(result.errors.map(e=>`${e.question}: ${e.error}`).join(' | '));}catch(err){renderFormFillProgress({status:'failed',completed:0,total:pageTotal});notice('reviewNotice',err.message,'error');}finally{btn.disabled=false;btn.textContent='Fill this page →';}});
+$('#submitFormBtn').addEventListener('click',async()=>{if(!state.job)return;if(!confirm('Submit this form now? This will send your answers to the website or form owner.'))return;const btn=$('#submitFormBtn');btn.disabled=true;btn.textContent='Submitting…';try{const result=await api('/api/forms/submit',{method:'POST',body:JSON.stringify({jobId:state.job,confirm:true})});notice('reviewNotice',result.message,result.success?'success':'info');state.job=null;btn.classList.add('hidden');toast(result.message);}catch(err){notice('reviewNotice',err.message,'error');}finally{btn.disabled=false;btn.textContent='Review and submit form';}});
+$('#closeJobBtn').addEventListener('click',async()=>{if(state.job){try{await api('/api/forms/close',{method:'POST',body:JSON.stringify({jobId:state.job})});}catch{}}state.job=null;$('#formReview').classList.remove('show');updateSetupRail();toast('Form session closed.');});
+function renderVault(){
+  const profile=state.profile||{};
+  $('#profileEditor').value=JSON.stringify(profile,null,2);
+  $('#profileUpdatedLabel').textContent=state.profileUpdatedAt?`Last saved ${new Date(state.profileUpdatedAt).toLocaleString()}`:'No profile changes saved yet.';
+  document.querySelectorAll('[data-profile-field]').forEach(field=>{
+    const key=field.dataset.profileField;
+    field.value=key==='skills'?(Array.isArray(profile.skills)?profile.skills.join(', '):''):String(profile[key]||'');
+  });
+  renderFiles('vaultFileList');
+  const evidence=profile._evidence||[];
+  const grouped=new Map();
+  for(const item of evidence){const key=String(item.field||'Other').trim().toLowerCase();const value=String(item.value||'').trim();if(!value)continue;if(!grouped.has(key))grouped.set(key,new Set());grouped.get(key).add(value.toLowerCase());}
+  const conflicts=[...grouped.entries()].filter(([,values])=>values.size>1).map(([field])=>field);
+  $('#profileConflictNotice').innerHTML=conflicts.length?`<div class="evidence-conflict">Different source values were found for: ${conflicts.map(escapeHtml).join(', ')}. Review the evidence below and edit your profile to resolve them.</div>`:'';
+  $('#evidenceList').innerHTML=evidence.length?evidence.map(item=>`<div class="evidence-item"><strong>${escapeHtml(item.field)} · ${Math.round((item.confidence||0)*100)}% confidence</strong><p>“${escapeHtml(item.quote||item.value)}”</p><small>Source: ${escapeHtml(item.source||'Uploaded document')}</small></div>`).join(''):'<div class="empty-small">No source evidence available yet. Upload a supported document or image to extract details.</div>';
+}
+function readProfileForm(){
+  const profile=JSON.parse($('#profileEditor').value||'{}');
+  for(const field of document.querySelectorAll('[data-profile-field]')){
+    const key=field.dataset.profileField;
+    const value=field.value.trim();
+    if(key==='email'&&value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))throw new Error('Enter a valid email address or leave this field blank.');
+    profile[key]=key==='skills'?value.split(',').map(item=>item.trim()).filter(Boolean):value;
+  }
+  return profile;
+}
+function profileFormIsDirty(){try{return JSON.stringify(readProfileForm())!==JSON.stringify(state.profile||{});}catch{return true;}}
+function filterLibrary(category){
+  document.querySelectorAll('.workspace-chip').forEach(item=>item.classList.toggle('active',item.dataset.category===category));
+  document.querySelectorAll('.library-card').forEach(card=>{card.hidden=category!=='All'&&card.dataset.category!=='All'&&card.dataset.category!==category;});
+  document.querySelectorAll('.saved-workflow-card').forEach(card=>{card.hidden=category!=='All'&&card.dataset.workflowCategory!==category;});
+}
+document.querySelectorAll('.workspace-chip').forEach(chip=>chip.addEventListener('click',()=>filterLibrary(chip.dataset.category||'All')));
+$('#quickUpload').addEventListener('click',()=>$('#fileInput').click());
+$('#quickScan').addEventListener('click',()=>{$('#formUrl').focus();$('#formUrl').scrollIntoView({behavior:'smooth',block:'center'});});
+$('#quickVault').addEventListener('click',()=>go('vault'));
+let sampleDialogTrigger=null;
+function openSampleWalkthrough(){sampleDialogTrigger=document.activeElement;$('#sampleBackdrop').classList.add('show');$('#sampleClose').focus();}
+function closeSampleWalkthrough(){ $('#sampleBackdrop').classList.remove('show');sampleDialogTrigger?.focus();}
+$('#quickSample').addEventListener('click',openSampleWalkthrough);
+$('#sampleClose').addEventListener('click',closeSampleWalkthrough);
+$('#sampleDoneBtn').addEventListener('click',closeSampleWalkthrough);
+$('#sampleStartBtn').addEventListener('click',()=>{closeSampleWalkthrough();go('vault');});
+$('#sampleBackdrop').addEventListener('click',event=>{if(event.target===event.currentTarget)closeSampleWalkthrough();});
+$('#sampleBackdrop').addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeSampleWalkthrough();}if(event.key==='Tab'){const controls=[...$('#sampleBackdrop').querySelectorAll('button:not([disabled])')];const first=controls[0],last=controls[controls.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
+function openCommandPalette(){const backdrop=$('#commandBackdrop');backdrop.classList.add('show');$('#commandSearch').value='';document.querySelectorAll('.command-item').forEach(item=>item.style.display='');$('#commandSearch').focus();document.querySelector('.command-item')?.classList.add('selected');}
+function closeCommandPalette(){ $('#commandBackdrop').classList.remove('show');}
+$('#commandTrigger').addEventListener('click',openCommandPalette);
+$('#backgroundTaskStatus').addEventListener('click',()=>{go('workspace');requestAnimationFrame(()=>$('#backgroundTaskList').scrollIntoView({behavior:'smooth',block:'center'}));});
+$('#commandBackdrop').addEventListener('click',(event)=>{if(event.target===event.currentTarget)closeCommandPalette();});
+$('#commandSearch').addEventListener('input',(event)=>{const term=event.target.value.toLowerCase().trim();let first=null;document.querySelectorAll('.command-item').forEach(item=>{const visible=String(item.textContent).toLowerCase().includes(term);item.style.display=visible?'flex':'none';item.classList.remove('selected');if(visible&&!first){first=item;}});first?.classList.add('selected');});
+function runCommand(command){closeCommandPalette();if(command==='upload'){$('#fileInput').click();return;}if(command)go(command);}
+document.querySelectorAll('.command-item').forEach(item=>item.addEventListener('click',()=>runCommand(item.dataset.command)));
+document.addEventListener('keydown',(event)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();openCommandPalette();}if(event.key==='Escape')closeCommandPalette();if($('#commandBackdrop').classList.contains('show')&&(event.key==='Enter'||event.key==='ArrowDown'||event.key==='ArrowUp')){event.preventDefault();const items=[...document.querySelectorAll('.command-item')].filter(item=>item.style.display!== 'none');const index=Math.max(0,items.findIndex(item=>item.classList.contains('selected')));if(event.key==='Enter')runCommand(items[index]?.dataset.command);else{items[index]?.classList.remove('selected');const next=event.key==='ArrowDown'?(index+1)%items.length:(index-1+items.length)%items.length;items[next]?.classList.add('selected');items[next]?.scrollIntoView({block:'nearest'});}}});
+$('#saveProfileBtn').addEventListener('click',async()=>{try{const profile=readProfileForm();const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({profile,updatedAt:state.profileUpdatedAt})});state.profile=result.profile;state.profileUpdatedAt=result.updatedAt;renderProfileSummary();renderVault();updateSetupRail();toast('Profile saved.');notice('profileNotice','Your profile changes have been saved.','success');}catch(err){notice('profileNotice',err instanceof SyntaxError?'Advanced profile data is not valid JSON. Check brackets and commas.':err.message,'error');}});
+$('#resetProfileBtn').addEventListener('click',async()=>{try{const result=await api('/api/profile');state.profile=result.profile;state.profileUpdatedAt=result.updatedAt;state.documents=result.documents;renderProfileSummary();renderVault();renderFiles('fileList');renderUsage();clearNotice('profileNotice');}catch(err){notice('profileNotice',err.message,'error');}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.user){loadBackgroundTasks(true);if(state.formBatchId)pollFormBatch(state.formBatchId);else loadFormBatchHistory();}});
+$('#exportDataBtn').addEventListener('click',async()=>{
+  const button=$('#exportDataBtn');button.disabled=true;clearNotice('exportNotice');
+  try{
+    const response=await fetch('/api/account/export');
+    if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||`Export failed (${response.status}).`);}
+    const blob=await response.blob(),downloadUrl=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=downloadUrl;link.download='siftline-data-export.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);
+    notice('exportNotice','Your account export downloaded. Store it somewhere private.','success');
+  }catch(error){notice('exportNotice',error.message,'error');}
+  finally{button.disabled=false;}
+});
+const deleteAccountButton=$('#deleteAccountBtn');if(deleteAccountButton)deleteAccountButton.addEventListener('click',async()=>{if(!confirm('Permanently delete your SiftLine account and all saved data? This cannot be undone.'))return;try{await api('/api/account',{method:'DELETE'});state.user=null;state.job=null;state.formBatchId=null;state.formBatchPreview=null;state.formTemplates=[];if(formBatchPollTimer)clearTimeout(formBatchPollTimer);formBatchPollTimer=null;clearBatchSensitiveUi();state.backgroundTasks=[];renderBackgroundTasks();updateBackgroundTaskPolling();$('#authBackdrop').classList.add('show');showAuth('register');toast('Account and saved data deleted.');}catch(err){toast(err.message);}});
+$('#upgradeBtn').addEventListener('click',async()=>{try{const result=await api('/api/billing/checkout',{method:'POST',body:JSON.stringify({plan:'pro'})});location.href=result.url;}catch(err){toast(err.message);}});
+$('#billingPortalBtn').addEventListener('click',async()=>{try{const result=await api('/api/billing/checkout',{method:'POST',body:JSON.stringify({plan:'pro'})});location.href=result.url;}catch(err){toast(err.message);}});
+$('#businessBtn').addEventListener('click',()=>toast('Business enquiries are not configured yet. Set a sales contact email in your deployment before launching this plan.'));
+$('#land-pro-cta').addEventListener('click',()=>{location.href='/app?auth=login&upgrade=pro';});
+$('#year').textContent=new Date().getFullYear();
+$('#land-year').textContent=new Date().getFullYear();
+function initLandingMotion(){const revealItems=document.querySelectorAll('.reveal');if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver'in window)){revealItems.forEach(item=>item.classList.add('in-view'));return;}document.documentElement.classList.add('motion-ready');const observer=new IntersectionObserver((entries,instance)=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('in-view');instance.unobserve(entry.target);}});},{threshold:.12,rootMargin:'0px 0px -35px 0px'});revealItems.forEach(item=>observer.observe(item));}
+async function loadLandingPlans(){try{const {plans,proPrice,currency,paymentConfigured}=await api('/api/billing/plans');for(const id of ['free','pro','business']){const plan=plans.find(item=>item.id===id);if(!plan)continue;const runs=$(`#land-${id}-runs`);const docs=$(`#land-${id}-docs`);if(runs)runs.textContent=Number(plan.monthlyRuns).toLocaleString();if(docs)docs.textContent=Number(plan.monthlyDocuments).toLocaleString();}const billingAnswer=[...document.querySelectorAll('.land-faq details')].find(item=>item.querySelector('summary')?.textContent.includes('paid plans'))?.querySelector('p');if(paymentConfigured){$('#land-pro-price').innerHTML=`${escapeHtml(currency)} ${Number(proPrice).toLocaleString()} <small>/ 30 days</small>`;$('#land-pro-cta').disabled=false;$('#land-pro-cta').textContent='Sign in to view upgrade';$('#land-payment-note').textContent='Checkout is configured. Pro access is activated only after server-side payment verification.';if(billingAnswer)billingAnswer.textContent='Pro checkout is configured for this deployment. Payment is confirmed by the server before paid access is granted.';}else{$('#land-pro-price').textContent='Not available yet';$('#land-pro-cta').disabled=true;$('#land-pro-cta').textContent='Paid checkout unavailable';$('#land-payment-note').textContent='Paid checkout is not configured in this deployment. No payment will be accepted.';if(billingAnswer)billingAnswer.textContent='The app enforces its plan limits, but paid checkout is not configured in this deployment. No payment will be accepted.';}}catch(error){$('#land-pro-price').textContent='Price unavailable';$('#land-pro-cta').disabled=true;$('#land-payment-note').textContent=`Could not load plan configuration: ${error.message}`;}}
+loadAuthOptions();
+if(document.documentElement.classList.contains('marketing-mode')){initLandingMotion();loadLandingPlans();}
+if(document.documentElement.classList.contains('dashboard-mode')){(async()=>{
+  const params=new URLSearchParams(location.search),resetToken=new URLSearchParams(location.hash.slice(1)).get('reset');
+  if(resetToken){state.resetToken=resetToken;showAuth('reset');return;}
+  try{
+    await loadApp();
+    if(params.get('upgrade')==='pro')go('plans');
+    const billing=params.get('billing');
+    if(billing==='success'){toast('Payment verified. Your Pro access is active.');history.replaceState({},'',location.pathname);}
+    else if(billing==='cancelled'){toast('Payment was cancelled. No Pro access was added.');history.replaceState({},'',location.pathname);}
+    else if(billing==='verification_failed'){toast('We could not verify this payment. Contact support with your transaction reference.');history.replaceState({},'',location.pathname);}
+    else if(params.get('auth')==='google'){toast('Signed in with Google.');history.replaceState({},'',location.pathname);}
+    else if(params.get('auth')&&!state.user)showAuth(params.get('auth')==='register'?'register':'login');
+  }catch(error){if(error.status===401)showAuth(params.get('auth')==='register'?'register':'login');else toast(error.message);}
+  const oauthError=params.get('oauth_error');
+  if(oauthError){const message=oauthError==='cancelled'?'Google sign-in was cancelled.':oauthError==='unverified_email'?'Google did not provide a verified email address.':'Google sign-in could not be completed. Check the provider configuration and try again.';toast(message);history.replaceState({},'',location.pathname);}
+})();}
+</script>
+</body>
+</html>
