@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.*.local
+!/.env.example
+data/*
+!data/.gitkeep
+tmp/*
+!tmp/.gitkeep
+playwright-report/
+test-results/
+.DS_Store
