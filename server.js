@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const dns = require('node:dns').promises;
+const net = require('node:net');
 const ipaddr = require('ipaddr.js');
 const express = require('express');
 const helmet = require('helmet');
@@ -25,6 +26,8 @@ const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, 'data'));
 const TEMP_DIR = path.resolve(process.env.TEMP_DIR || path.join(ROOT, 'tmp'));
 const DB_PATH = path.resolve(process.env.DB_PATH || path.join(DATA_DIR, 'formbot.sqlite'));
 const SESSION_SECRET = process.env.SESSION_SECRET || '';
+const CEO_SESSION_SECRET = process.env.CEO_SESSION_SECRET || SESSION_SECRET || 'local-ceo-development-only-change-this-secret';
+const CEO_COOKIE_NAME = process.env.CEO_COOKIE_NAME || 'siftline_ceo.sid';
 const APP_URL = (process.env.APP_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const MAX_DOCUMENT_CHARS = 90000;
 const MAX_FORM_BATCH_ROWS = 500;
@@ -156,7 +159,263 @@ db.exec(`
     created_at TEXT NOT NULL,
     PRIMARY KEY(provider, provider_user_id)
   );
+  CREATE TABLE IF NOT EXISTS profile_versions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    profile_json TEXT NOT NULL,
+    change_note TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_profile_versions_user ON profile_versions(user_id, created_at DESC);
+  CREATE TABLE IF NOT EXISTS application_playbooks (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    config_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_playbooks_user ON application_playbooks(user_id, updated_at DESC);
+  CREATE TABLE IF NOT EXISTS workspace_preferences (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    preferences_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS compatibility_events (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    host TEXT NOT NULL,
+    adapter TEXT NOT NULL,
+    result TEXT NOT NULL,
+    detected_controls INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS submission_reports (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    job_id TEXT,
+    destination TEXT NOT NULL,
+    report_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS workspace_audit (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    action TEXT NOT NULL,
+    details_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_workspace_audit_user ON workspace_audit(user_id, created_at DESC);
+  CREATE TABLE IF NOT EXISTS team_members (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    member_email TEXT NOT NULL,
+    role TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'invited',
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_team_owner ON team_members(owner_id, created_at DESC);
+  CREATE TABLE IF NOT EXISTS email_verification_tokens (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS auth_audit (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    event_type TEXT NOT NULL,
+    ip_address TEXT,
+    user_agent TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_auth_audit_user ON auth_audit(user_id, created_at DESC);
+  CREATE TABLE IF NOT EXISTS team_invitation_tokens (
+    token_hash TEXT PRIMARY KEY,
+    team_member_id TEXT NOT NULL REFERENCES team_members(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS submission_approvals (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    job_id TEXT,
+    destination TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    requested_by TEXT NOT NULL,
+    reviewer_id TEXT,
+    reviewer_note TEXT,
+    created_at TEXT NOT NULL,
+    resolved_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_submission_approvals_owner ON submission_approvals(owner_id, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS founder_roles (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    description TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS founder_accounts (
+    id TEXT PRIMARY KEY,
+    role_id TEXT NOT NULL REFERENCES founder_roles(id),
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled')),
+    last_login_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_founder_accounts_role ON founder_accounts(role_id);
+  CREATE TABLE IF NOT EXISTS founder_sessions (
+    sid TEXT PRIMARY KEY,
+    sess TEXT NOT NULL,
+    expire INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_founder_sessions_expire ON founder_sessions(expire);
+
+  CREATE TABLE IF NOT EXISTS plan_features (
+    plan TEXT NOT NULL,
+    feature_id TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY(plan, feature_id)
+  );
+  CREATE TABLE IF NOT EXISTS entitlements (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    feature_id TEXT NOT NULL,
+    enabled INTEGER NOT NULL,
+    source TEXT NOT NULL CHECK(source IN ('plan','override','admin')),
+    reason TEXT,
+    expires_at TEXT,
+    updated_at TEXT NOT NULL,
+    UNIQUE(user_id, feature_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_entitlements_feature ON entitlements(feature_id, enabled);
+  CREATE TABLE IF NOT EXISTS feature_usage (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    feature_id TEXT NOT NULL,
+    result TEXT NOT NULL CHECK(result IN ('allowed','denied')),
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_feature_usage_user_created ON feature_usage(user_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_feature_usage_feature_created ON feature_usage(feature_id, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS founder_audit (
+    id TEXT PRIMARY KEY,
+    founder_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    target_type TEXT,
+    target_id TEXT,
+    details_json TEXT NOT NULL,
+    ip_address TEXT,
+    user_agent TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_founder_audit_created ON founder_audit(created_at DESC);
+  CREATE TABLE IF NOT EXISTS support_cases (
+    id TEXT PRIMARY KEY,
+    user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    subject TEXT NOT NULL,
+    description TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','pending','resolved','closed')),
+    priority TEXT NOT NULL DEFAULT 'normal' CHECK(priority IN ('low','normal','high','urgent')),
+    assigned_founder_id TEXT REFERENCES founder_accounts(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    resolved_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_support_cases_status_updated ON support_cases(status, updated_at DESC);
+  CREATE TABLE IF NOT EXISTS security_events (
+    id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    severity TEXT NOT NULL DEFAULT 'info',
+    user_id TEXT,
+    ip_address TEXT,
+    details_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_security_events_created ON security_events(created_at DESC);
+  CREATE TABLE IF NOT EXISTS operational_events (
+    id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    severity TEXT NOT NULL DEFAULT 'info',
+    details_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_operational_events_created ON operational_events(created_at DESC);
+  CREATE TABLE IF NOT EXISTS ceo_audit (
+    id TEXT PRIMARY KEY,
+    founder_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    target_type TEXT,
+    target_id TEXT,
+    details_json TEXT NOT NULL,
+    ip_address TEXT,
+    user_agent TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_ceo_audit_created ON ceo_audit(created_at DESC);
+  CREATE TRIGGER IF NOT EXISTS ceo_audit_no_update BEFORE UPDATE ON ceo_audit
+  BEGIN SELECT RAISE(ABORT, 'ceo audit records are immutable'); END;
+  CREATE TRIGGER IF NOT EXISTS ceo_audit_no_delete BEFORE DELETE ON ceo_audit
+  BEGIN SELECT RAISE(ABORT, 'ceo audit records are immutable'); END;
 `);
+
+for (const [statement] of [
+  ['ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0'],
+  ['ALTER TABLE users ADD COLUMN mfa_enabled INTEGER NOT NULL DEFAULT 0'],
+  ['ALTER TABLE users ADD COLUMN mfa_secret TEXT'],
+  ['ALTER TABLE users ADD COLUMN suspended_at TEXT'],
+  ['ALTER TABLE users ADD COLUMN suspended_reason TEXT'],
+]) {
+  try { db.exec(statement); } catch (error) {
+    if (!String(error.message).includes('duplicate column name')) throw error;
+  }
+}
+
+const PREMIUM_FEATURE_IDS = new Set([
+  'ai_matching',
+  'bulk_processing',
+  'team_management',
+  'submission_approvals',
+  'advanced_automation',
+  'api_access',
+]);
+
+const founderRoleStamp = nowIso();
+db.prepare(`INSERT INTO founder_roles(id,name,description,created_at) VALUES(?,?,?,?)
+  ON CONFLICT(id) DO UPDATE SET name=excluded.name,description=excluded.description`)
+  .run('founder', 'founder', 'Full SiftLine founder console access', founderRoleStamp);
+db.prepare(`INSERT INTO founder_roles(id,name,description,created_at) VALUES(?,?,?,?)
+  ON CONFLICT(id) DO UPDATE SET name=excluded.name,description=excluded.description`)
+  .run('ceo', 'ceo', 'CEO console access', founderRoleStamp);
+
+const planFeatureSeed = [
+  ['free', 'ai_matching'], ['free', 'bulk_processing'], ['free', 'team_management'],
+  ['free', 'submission_approvals'], ['free', 'advanced_automation'],
+  ['pro', 'ai_matching'], ['pro', 'bulk_processing'], ['pro', 'team_management'],
+  ['pro', 'submission_approvals'], ['pro', 'advanced_automation'],
+  ['business', 'ai_matching'], ['business', 'bulk_processing'], ['business', 'team_management'],
+  ['business', 'submission_approvals'], ['business', 'advanced_automation'], ['business', 'api_access'],
+];
+const seedPlanFeature = db.prepare('INSERT OR IGNORE INTO plan_features(plan,feature_id,enabled) VALUES(?,?,1)');
+for (const [plan, featureId] of planFeatureSeed) seedPlanFeature.run(plan, featureId);
+
+const bootstrapCeoEmail = String(process.env.CEO_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
+const bootstrapCeoHash = String(process.env.CEO_BOOTSTRAP_PASSWORD_HASH || '').trim();
+if (bootstrapCeoEmail && bootstrapCeoHash && /^\S+@\S+\.\S+$/.test(bootstrapCeoEmail)) {
+  const stamp = nowIso();
+  db.prepare(`INSERT INTO founder_accounts(id,role_id,name,email,password_hash,status,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,?)
+    ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,role_id=excluded.role_id,
+      status='active',updated_at=excluded.updated_at`)
+    .run(crypto.createHash('sha256').update(`ceo:${bootstrapCeoEmail}`).digest('hex').slice(0, 32),
+      'founder', 'Founder', bootstrapCeoEmail, bootstrapCeoHash, 'active', stamp, stamp);
+}
 
 class SQLiteSessionStore extends session.Store {
   get(sid, callback) {
@@ -202,6 +461,44 @@ app.use(session({
   },
 }));
 
+class FounderSessionStore extends session.Store {
+  get(sid, callback) {
+    try {
+      const row = db.prepare('SELECT sess, expire FROM founder_sessions WHERE sid=?').get(sid);
+      if (!row) return callback(null, null);
+      if (row.expire <= Date.now()) { db.prepare('DELETE FROM founder_sessions WHERE sid=?').run(sid); return callback(null, null); }
+      callback(null, JSON.parse(row.sess));
+    } catch (error) { callback(error); }
+  }
+  set(sid, sess, callback = () => {}) {
+    try {
+      const expiry = sess.cookie?.expires ? new Date(sess.cookie.expires).getTime() : Date.now() + 12 * 60 * 60 * 1000;
+      db.prepare(`INSERT INTO founder_sessions(sid,sess,expire) VALUES(?,?,?)
+        ON CONFLICT(sid) DO UPDATE SET sess=excluded.sess,expire=excluded.expire`)
+        .run(sid, JSON.stringify(sess), expiry);
+      callback(null);
+    } catch (error) { callback(error); }
+  }
+  destroy(sid, callback = () => {}) {
+    try { db.prepare('DELETE FROM founder_sessions WHERE sid=?').run(sid); callback(null); }
+    catch (error) { callback(error); }
+  }
+  touch(sid, sess, callback = () => {}) { this.set(sid, sess, callback); }
+}
+const ceoSessionMiddleware = session({
+  name: CEO_COOKIE_NAME,
+  secret: CEO_SESSION_SECRET,
+  store: new FounderSessionStore(),
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 12 * 60 * 60 * 1000,
+  },
+});
+
 const { rateLimit } = require('express-rate-limit');
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-8', legacyHeaders: false });
 const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false });
@@ -222,16 +519,72 @@ const upload = multer({
 
 const jobs = new Map();
 const formBatches = new Map();
+const unifiedCeoTokens = new Map();
 let documentWorkerRunning = false;
 let documentWorkerScheduled = false;
 function nowIso() { return new Date().toISOString(); }
 function safeJson(value, fallback = {}) { try { return JSON.parse(value); } catch { return fallback; } }
+function redactSensitive(value) {
+  if (Array.isArray(value)) return value.map(redactSensitive);
+  if (!value || typeof value !== 'object') return value;
+  const sensitive = /password|secret|token|cookie|authorization|card|cvv|pan|answer|profile|payment/i;
+  const result = {};
+  for (const [key, val] of Object.entries(value)) {
+    result[key] = sensitive.test(key) ? '[REDACTED]' : redactSensitive(val);
+  }
+  return result;
+}
+function base32Encode(buffer) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '', output = '';
+  for (const byte of buffer) bits += byte.toString(2).padStart(8, '0');
+  for (let index = 0; index + 5 <= bits.length; index += 5) output += alphabet[parseInt(bits.slice(index, index + 5), 2)];
+  return output;
+}
+function base32Decode(value) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const normalized = String(value || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = '';
+  for (const char of normalized) {
+    const index = alphabet.indexOf(char);
+    if (index < 0) continue;
+    bits += index.toString(2).padStart(5, '0');
+  }
+  const bytes = [];
+  for (let index = 0; index + 8 <= bits.length; index += 8) bytes.push(parseInt(bits.slice(index, index + 8), 2));
+  return Buffer.from(bytes);
+}
+function generateTotp(secret, timestamp = Date.now()) {
+  const counter = Math.floor(timestamp / 30000);
+  const buffer = Buffer.alloc(8);
+  buffer.writeUInt32BE(Math.floor(counter / 0x100000000), 0);
+  buffer.writeUInt32BE(counter >>> 0, 4);
+  const digest = crypto.createHmac('sha1', base32Decode(secret)).update(buffer).digest();
+  const offset = digest[digest.length - 1] & 15;
+  const code = (digest.readUInt32BE(offset) & 0x7fffffff) % 1000000;
+  return String(code).padStart(6, '0');
+}
+function verifyTotp(secret, code) {
+  if (!secret || !/^\d{6}$/.test(String(code || ''))) return false;
+  const now = Date.now();
+  return [-1, 0, 1].some((step) => timingSafeEqualString(generateTotp(secret, now + step * 30000), String(code)));
+}
+function timingSafeEqualString(left, right) {
+  const a = Buffer.from(String(left));
+  const b = Buffer.from(String(right));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 function getProfile(userId) {
   const row = db.prepare('SELECT profile_json FROM profiles WHERE user_id=?').get(userId);
   return row ? safeJson(row.profile_json, emptyProfile()) : emptyProfile();
 }
 function saveProfile(userId, profile) {
   const updatedAt = nowIso();
+  const previous = db.prepare('SELECT profile_json FROM profiles WHERE user_id=?').get(userId);
+  if (previous) {
+    db.prepare(`INSERT INTO profile_versions(id,user_id,profile_json,change_note,created_at)
+      VALUES(?,?,?,?,?)`).run(crypto.randomUUID(), userId, previous.profile_json, 'Profile updated', updatedAt);
+  }
   db.prepare(`INSERT INTO profiles(user_id, profile_json, updated_at) VALUES(?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET profile_json=excluded.profile_json, updated_at=excluded.updated_at`)
     .run(userId, JSON.stringify(profile), updatedAt);
@@ -247,10 +600,75 @@ function emptyProfile() {
 }
 function requireAuth(req, res, next) {
   if (!req.session.userId) return res.status(401).json({ error: 'Please sign in to continue.' });
-  const user = db.prepare('SELECT id, name, email, plan, subscription_status FROM users WHERE id=?').get(req.session.userId);
+  const user = db.prepare('SELECT id, name, email, plan, subscription_status, suspended_at, suspended_reason FROM users WHERE id=?').get(req.session.userId);
   if (!user) { req.session.destroy(() => {}); return res.status(401).json({ error: 'Your session has expired. Please sign in again.' }); }
+  if (user.suspended_at) return res.status(403).json({ error: 'This account is suspended.', code: 'ACCOUNT_SUSPENDED' });
   req.user = user;
   next();
+}
+function isPremiumFeature(featureId) { return PREMIUM_FEATURE_IDS.has(featureId); }
+function getEntitlement(userId, featureId) {
+  if (!isPremiumFeature(featureId)) return { allowed: true, source: 'public', reason: null };
+  const override = db.prepare(`SELECT enabled,source,reason,expires_at FROM entitlements
+    WHERE user_id=? AND feature_id=?`).get(userId, featureId);
+  if (override && (!override.expires_at || new Date(override.expires_at).getTime() > Date.now())) {
+    return { allowed: Boolean(override.enabled), source: override.source, reason: override.reason || null };
+  }
+  const plan = db.prepare('SELECT plan FROM users WHERE id=?').get(userId)?.plan || 'free';
+  const planFeature = db.prepare('SELECT enabled FROM plan_features WHERE plan=? AND feature_id=?').get(plan, featureId);
+  return { allowed: Boolean(planFeature?.enabled), source: 'plan', reason: null };
+}
+function requireEntitlement(featureId) {
+  return (req, res, next) => {
+    if (!req.user) return res.status(401).json({ error: 'Please sign in to continue.' });
+    const account = db.prepare('SELECT suspended_at FROM users WHERE id=?').get(req.user.id);
+    if (account?.suspended_at) {
+      db.prepare(`INSERT INTO feature_usage(id,user_id,feature_id,result,created_at) VALUES(?,?,?,?,?)`)
+        .run(crypto.randomUUID(), req.user.id, featureId, 'denied', nowIso());
+      return res.status(403).json({ error: 'This account is suspended.', code: 'ACCOUNT_SUSPENDED', featureId });
+    }
+    if (!isPremiumFeature(featureId)) return next();
+    const entitlement = getEntitlement(req.user.id, featureId);
+    db.prepare(`INSERT INTO feature_usage(id,user_id,feature_id,result,created_at) VALUES(?,?,?,?,?)`)
+      .run(crypto.randomUUID(), req.user.id, featureId, entitlement.allowed ? 'allowed' : 'denied', nowIso());
+    if (!entitlement.allowed) {
+      return res.status(402).json({
+        error: 'A paid plan or feature entitlement is required.',
+        code: 'PAYMENT_REQUIRED',
+        featureId,
+        source: entitlement.source,
+      });
+    }
+    next();
+  };
+}
+const ceoEventBuffer = [];
+const ceoSseClients = new Set();
+function publishCeoEvent(eventType, severity, details, persistent = true) {
+  const event = {
+    id: crypto.randomUUID(),
+    type: eventType,
+    severity: severity || 'info',
+    details: redactSensitive(details || {}),
+    createdAt: nowIso(),
+  };
+  ceoEventBuffer.push(event);
+  while (ceoEventBuffer.length > 500) ceoEventBuffer.shift();
+  if (persistent) {
+    db.prepare(`INSERT INTO operational_events(id,event_type,severity,details_json,created_at) VALUES(?,?,?,?,?)`)
+      .run(event.id, eventType, event.severity, JSON.stringify(event.details), event.createdAt);
+  }
+  for (const client of ceoSseClients) {
+    try { client.write(`event: ${eventType}\ndata: ${JSON.stringify(event)}\n\n`); } catch { ceoSseClients.delete(client); }
+  }
+  return event;
+}
+function recordSecurityEvent(eventType, severity, userId, req, details) {
+  const timestamp = nowIso();
+  const safeDetails = redactSensitive(details || {});
+  db.prepare(`INSERT INTO security_events(id,event_type,severity,user_id,ip_address,details_json,created_at) VALUES(?,?,?,?,?,?,?)`)
+    .run(crypto.randomUUID(), eventType, severity || 'info', userId || null, String(req?.ip || '').slice(0, 100), JSON.stringify(safeDetails), timestamp);
+  publishCeoEvent(eventType, severity || 'info', { ...safeDetails, userId: userId || null });
 }
 function getUsage(userId) {
   const start = new Date();
@@ -346,6 +764,21 @@ async function sendPasswordResetEmail(email, resetUrl) {
     }),
   });
   if (!response.ok) throw new Error(`Email provider returned HTTP ${response.status}.`);
+}
+
+async function sendAccountEmail(email, subject, text, html) {
+  if (!isPasswordResetConfigured()) throw new Error('Email delivery is not configured.');
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [email], subject, text, html }),
+  });
+  if (!response.ok) throw new Error(`Email provider returned HTTP ${response.status}.`);
+}
+function recordAuthAudit(userId, eventType, req) {
+  db.prepare(`INSERT INTO auth_audit(id,user_id,event_type,ip_address,user_agent,created_at) VALUES(?,?,?,?,?,?)`)
+    .run(crypto.randomUUID(), userId, eventType, String(req.ip || '').slice(0, 100), String(req.get('user-agent') || '').slice(0, 500), nowIso());
 }
 
 function validateGoogleFormUrl(value) {
@@ -508,9 +941,52 @@ async function askModelJson(system, user) {
   return parseModelJson(result.choices?.[0]?.message?.content);
 }
 
+function validateDocumentSignature(file) {
+  const ext = path.extname(file.originalname).toLowerCase();
+  const data = fs.readFileSync(file.path);
+  if (data.length === 0) throw new Error(`${file.originalname} is empty or is not a valid supported file.`);
+  const signatures = {
+    '.pdf': () => data.subarray(0, 5).toString('ascii').startsWith('%PDF-'),
+    '.png': () => data.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])),
+    '.jpg': () => data[0] === 255 && data[1] === 216,
+    '.jpeg': () => data[0] === 255 && data[1] === 216,
+    '.gif': () => ['GIF87a', 'GIF89a'].includes(data.subarray(0, 6).toString('ascii')),
+  };
+  if (signatures[ext] && !signatures[ext]()) throw new Error(`${file.originalname} does not match its declared file type.`);
+  if (['.docx', '.docm', '.dotx', '.dotm', '.pptx', '.pptm', '.potx', '.ppsx', '.xlsx', '.xlsm', '.xltx', '.odt', '.ott', '.ods', '.ots', '.odp', '.otp', '.odg', '.epub'].includes(ext) &&
+      data.subarray(0, 4).toString('hex') !== '504b0304') {
+    throw new Error(`${file.originalname} is not a valid Office, OpenDocument or EPUB container.`);
+  }
+}
+
+async function scanWithClamAv(file) {
+  const socketPath = process.env.CLAMAV_SOCKET;
+  const host = process.env.CLAMAV_HOST;
+  const port = Number(process.env.CLAMAV_PORT || 3310);
+  if (!socketPath && !host) return;
+  await new Promise((resolve, reject) => {
+    const socket = socketPath ? net.createConnection({ path: socketPath }) : net.createConnection({ host, port });
+    let response = '';
+    socket.setTimeout(15000, () => socket.destroy(new Error('Malware scan timed out.')));
+    socket.on('connect', () => {
+      socket.write('zINSTREAM\0');
+      const data = fs.readFileSync(file.path);
+      socket.write(Buffer.from([(data.length >>> 24) & 255, (data.length >>> 16) & 255, (data.length >>> 8) & 255, data.length & 255]));
+      socket.end(data);
+    });
+    socket.on('data', (chunk) => { response += chunk.toString('utf8'); });
+    socket.on('end', () => resolve(response));
+    socket.on('error', reject);
+  }).then((response) => {
+    if (/FOUND|INFECTED/i.test(String(response))) throw new Error(`${file.originalname} was rejected by malware scanning.`);
+  });
+}
+
 async function readUploadedFile(file) {
   const ext = path.extname(file.originalname).toLowerCase();
   const filePath = file.path;
+  validateDocumentSignature(file);
+  await scanWithClamAv(file);
   const imageExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp', '.tif', '.tiff', '.bmp']);
   if (imageExtensions.has(ext)) {
     const worker = await Tesseract.createWorker(process.env.OCR_LANGUAGE || 'eng');
@@ -669,6 +1145,24 @@ function cleanupOrphanedTemporaryUploads() {
     try { fs.unlinkSync(filePath); }
     catch (error) { if (error.code !== 'ENOENT') console.error('Could not remove an orphaned temporary upload:', error.name); }
   }
+}
+
+function applyRetentionPolicies() {
+  const rows = db.prepare('SELECT user_id,preferences_json FROM workspace_preferences').all();
+  for (const row of rows) {
+    const preferences = safeJson(row.preferences_json, {});
+    const documentDays = Math.max(1, Number(preferences.documentRetentionDays) || 90);
+    const activityDays = Math.max(1, Number(preferences.activityRetentionDays) || 365);
+    const documentCutoff = new Date(Date.now() - documentDays * 24 * 60 * 60 * 1000).toISOString();
+    const activityCutoff = new Date(Date.now() - activityDays * 24 * 60 * 60 * 1000).toISOString();
+    db.prepare('DELETE FROM documents WHERE user_id=? AND created_at<?').run(row.user_id, documentCutoff);
+    db.prepare('DELETE FROM usage_events WHERE user_id=? AND created_at<?').run(row.user_id, activityCutoff);
+    db.prepare('DELETE FROM auth_audit WHERE user_id=? AND created_at<?').run(row.user_id, activityCutoff);
+  }
+  db.prepare('DELETE FROM password_reset_tokens WHERE expires_at<?').run(nowIso());
+  db.prepare('DELETE FROM email_verification_tokens WHERE expires_at<?').run(nowIso());
+  db.prepare('DELETE FROM team_invitation_tokens WHERE expires_at<?').run(nowIso());
+  cleanupOrphanedTemporaryUploads();
 }
 
 function scheduleDocumentWorker() {
@@ -875,7 +1369,9 @@ async function inspectGenericPage(page) {
       const wrapper = clean(el.closest('[data-field], .form-group, .field, .question, .form-field')?.querySelector('label, legend, [class*=label], [class*=question]')?.innerText);
       return clean(direct || ariaLabel || enclosing || fieldset || wrapper || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('name') || el.id?.replace(/[-_]/g, ' '));
     };
-    const all = Array.from(document.querySelectorAll('input, textarea, select, [contenteditable="true"]')).filter(visible);
+    const all = Array.from(document.querySelectorAll(
+      'input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"], [role="radio"], [role="checkbox"], [role="switch"]'
+    )).filter(visible);
     const questions = [];
     let sequence = 0;
     const used = new Set();
@@ -895,14 +1391,27 @@ async function inspectGenericPage(page) {
       const label = labelFor(el);
       const meta = `${label} ${el.name || ''} ${el.id || ''} ${el.getAttribute('autocomplete') || ''}`;
       if (sensitive.test(meta)) return false;
-      if (el.tagName === 'INPUT' && type === 'checkbox' && consent.test(meta)) return false;
+      if ((el.tagName === 'INPUT' && type === 'checkbox') ||
+          ['checkbox', 'switch'].includes(el.getAttribute('role'))) {
+        if (consent.test(meta)) return false;
+      }
       return true;
     });
     const radioGroups = new Map();
     const checkboxGroups = new Map();
     for (const el of controls) {
-      if (el.tagName !== 'INPUT') continue;
+      if (el.tagName !== 'INPUT' && !el.getAttribute('role')) continue;
       const type = String(el.type || '').toLowerCase();
+      const role = el.getAttribute('role');
+      if (role === 'radio') {
+        const groupKey = `${el.form ? Array.from(document.forms).indexOf(el.form) : 'page'}:${el.name || clean(el.closest('[role="radiogroup"], fieldset')?.querySelector('legend')?.innerText) || labelFor(el) || 'radio'} `;
+        if (!radioGroups.has(groupKey)) radioGroups.set(groupKey, []);
+        radioGroups.get(groupKey).push(el);
+      } else if (role === 'checkbox' || role === 'switch') {
+        const groupKey = `${el.form ? Array.from(document.forms).indexOf(el.form) : 'page'}:${el.name || clean(el.closest('[role="group"], fieldset')?.querySelector('legend')?.innerText) || labelFor(el) || 'checkbox'} `;
+        if (!checkboxGroups.has(groupKey)) checkboxGroups.set(groupKey, []);
+        checkboxGroups.get(groupKey).push(el);
+      }
       if (type === 'radio') {
         const groupKey = `${el.form ? Array.from(document.forms).indexOf(el.form) : 'page'}:${el.name || clean(el.closest('fieldset')?.querySelector('legend')?.innerText) || labelFor(el) || 'radio'} `;
         if (!radioGroups.has(groupKey)) radioGroups.set(groupKey, []);
@@ -949,7 +1458,15 @@ async function inspectGenericPage(page) {
         const options = selectableOptions.map((option) => clean(option.label || option.textContent));
         const optionValues = selectableOptions.map((option) => option.value);
         questions.push({ id: `web-q-${questions.length}`, title, kind: el.multiple ? 'checkbox' : 'dropdown', options, optionValues, key, multiple: !!el.multiple, required: el.required || el.getAttribute('aria-required') === 'true' });
-      } else if (tag === 'textarea' || el.isContentEditable) {
+      } else if (el.getAttribute('role') === 'combobox') {
+        const options = Array.from(document.querySelectorAll('[role="option"]'))
+          .filter((option) => visible(option))
+          .map((option) => clean(option.innerText || option.getAttribute('aria-label') || option.textContent))
+          .filter(Boolean);
+        questions.push({ id: `web-q-${questions.length}`, title, kind: 'dropdown', options, key, required: el.getAttribute('aria-required') === 'true' });
+      } else if (el.getAttribute('role') === 'switch') {
+        questions.push({ id: `web-q-${questions.length}`, title, kind: 'boolean', options: ['Yes', 'No'], key, required: el.getAttribute('aria-required') === 'true' });
+      } else if (tag === 'textarea' || el.isContentEditable || el.getAttribute('role') === 'textbox' || el.getAttribute('aria-multiline') === 'true') {
         questions.push({ id: `web-q-${questions.length}`, title, kind: 'textarea', key, required: el.required || el.getAttribute('aria-required') === 'true' });
       } else if (tag === 'input') {
         const kind = type === 'date' ? 'date' : 'text';
@@ -984,14 +1501,47 @@ async function pageState(page, adapter = 'google') {
     return { hasNext: !!next, hasSubmit: !!submit };
   });
 }
-async function createPageSuggestions(job) {
-  if (job.adapter === 'web') {
-    const visiblePassword = await job.page.locator('input[type="password"]').evaluateAll((nodes) => nodes.some((el) => {
+async function inspectProtectedWebFields(page) {
+  return page.evaluate(() => {
+    const visible = (el) => {
       const style = getComputedStyle(el);
-      return style.display !== 'none' && style.visibility !== 'hidden' && el.getClientRects().length > 0;
+      return style.display !== 'none' && style.visibility !== 'hidden' && el.getClientRects().length > 0 && !el.disabled;
+    };
+    const found = new Set();
+    const text = `${document.body?.innerText || ''} ${document.title || ''}`;
+    const has = (pattern) => pattern.test(text);
+    if (Array.from(document.querySelectorAll('input[type="password"]')).some(visible)) found.add('sign_in');
+    if (Array.from(document.querySelectorAll('input[type="file"]')).some(visible)) found.add('file_upload');
+    if (Array.from(document.querySelectorAll('iframe[src*="captcha" i], iframe[src*="recaptcha" i], [class*="captcha" i], [id*="captcha" i]')).some(visible)) found.add('captcha');
+    if (Array.from(document.querySelectorAll('canvas, [role="textbox"][aria-label*="signature" i], input[name*="signature" i]')).some(visible)) found.add('signature');
+    if (has(/\b(credit card|card number|cvv|cvc|billing|payment method)\b/i)) found.add('payment');
+    if (has(/\b(consent|terms and conditions|privacy policy|I agree|authorize|authorise|declaration)\b/i)) found.add('consent');
+    if (Array.from(document.querySelectorAll('input, textarea')).some((el) => visible(el) &&
+      /otp|one.?time|verification code|security code|mfa|two.?factor/i.test(`${el.name || ''} ${el.id || ''} ${el.getAttribute('aria-label') || ''}`))) found.add('verification');
+    if (has(/\b(two.?factor|multi.?factor|MFA|one.?time code|verification code)\b/i)) found.add('mfa');
+    return Array.from(found);
+  });
+}
+async function inspectProtectedGoogleFields(page) {
+  const challenge = await page.locator('iframe[src*="recaptcha"], [id*="captcha" i], [class*="captcha" i]').evaluateAll((nodes) =>
+    nodes.some((node) => {
+      const style = getComputedStyle(node);
+      return style.display !== 'none' && style.visibility !== 'hidden' && node.getClientRects().length > 0;
     })).catch(() => false);
-    if (visiblePassword) throw new Error('This website appears to require sign-in. SiftLine does not handle passwords, one-time codes or protected account sessions.');
-  }
+  const text = String(await page.locator('body').innerText().catch(() => '')).slice(0, 12000);
+  const found = new Set();
+  if (challenge) found.add('captcha');
+  if (/sign in|google account|choose an account/i.test(text)) found.add('sign_in');
+  if (/two.?factor|verification code|one.?time code|MFA/i.test(text)) found.add('mfa');
+  if (/verify|verification/i.test(text)) found.add('verification');
+  return Array.from(found);
+}
+async function createPageSuggestions(job) {
+  job.protectedFields = job.adapter === 'google'
+    ? await inspectProtectedGoogleFields(job.page)
+    : await inspectProtectedWebFields(job.page);
+  if (!(job.protectedAuthorizations instanceof Set)) job.protectedAuthorizations = new Set();
+  if (!(job.protectedCompleted instanceof Set)) job.protectedCompleted = new Set();
   job.questions = job.adapter === 'google' ? await inspectCurrentPage(job.page) : await inspectGenericPage(job.page);
   if (!job.questions.length) throw new Error('No supported form fields were detected. The page may use custom controls, require sign-in, or be protected by CAPTCHA.');
   job.suggestions = await suggestAnswers(job.questions, job.profile);
@@ -1008,6 +1558,9 @@ function jobPayload(job) {
     jobId: job.id,
     title: job.title || (job.adapter === 'google' ? 'Google Form' : 'Web Form'),
     questions,
+    protectedFields: job.protectedFields || [],
+    protectedAuthorizations: Array.from(job.protectedAuthorizations || []),
+    protectedCompleted: Array.from(job.protectedCompleted || []),
     schemaFingerprint: formSchemaFingerprint(job.questions),
     compatibility: { recognized: questions.length, ready, needsReview: questions.length - ready },
     hasNext: job.pageState.hasNext,
@@ -1083,6 +1636,18 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     const hash = await bcrypt.hash(password, 12);
     db.prepare('INSERT INTO users(id,name,email,password_hash,created_at) VALUES(?,?,?,?,?)').run(id, name, email, hash, nowIso());
     saveProfile(id, emptyProfile());
+    recordAuthAudit(id, 'account_registered', req);
+    if (isPasswordResetConfigured()) {
+      const token = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      db.prepare(`INSERT INTO email_verification_tokens(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)`)
+        .run(tokenHash, id, new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), nowIso());
+      const verifyUrl = new URL('/app', APP_URL);
+      verifyUrl.hash = `verify=${token}`;
+      setImmediate(() => sendAccountEmail(email, 'Verify your SiftLine email',
+        `Verify your SiftLine email using this one-time link:\n\n${verifyUrl.toString()}`,
+        `<p>Verify your SiftLine email.</p><p><a href="${verifyUrl.toString()}">Verify email</a></p>`).catch(() => {}));
+    }
     establishUserSession(req, res, { id, name, email, plan: 'free' });
   } catch (error) {
     if (String(error.message).includes('UNIQUE')) return res.status(409).json({ error: 'An account with that email already exists.' });
@@ -1092,12 +1657,98 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 app.post('/api/auth/login', authLimiter, async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
-  const user = db.prepare('SELECT id,name,email,password_hash,plan FROM users WHERE email=?').get(email);
+  const founder = db.prepare(`SELECT f.id,f.name,f.email,f.password_hash,f.status,r.name AS role_name
+    FROM founder_accounts f JOIN founder_roles r ON r.id=f.role_id WHERE f.email=?`).get(email);
+  if (founder && founder.status === 'active' && ['founder','ceo'].includes(founder.role_name) &&
+      await bcrypt.compare(password, founder.password_hash)) {
+    return req.session.regenerate((regenerateError) => {
+      if (regenerateError) return res.status(500).json({ error: 'Could not create the founder session.' });
+      req.session.founderId = founder.id;
+      req.session.save((saveError) => {
+        if (saveError) return res.status(500).json({ error: 'Could not save the founder session.' });
+        db.prepare('UPDATE founder_accounts SET last_login_at=?,updated_at=? WHERE id=?')
+          .run(nowIso(), nowIso(), founder.id);
+        recordSecurityEvent('ceo_login_succeeded', 'info', null, req, { founderId: founder.id, source: 'unified_login' });
+        const handoffToken = crypto.randomBytes(32).toString('hex');
+        unifiedCeoTokens.set(handoffToken, { founderId: founder.id, expiresAt: Date.now() + 2 * 60 * 1000 });
+        res.json({ ceo: true, redirect: '/ceo', handoffToken, founder: { id: founder.id, name: founder.name, email: founder.email, role: founder.role_name } });
+      });
+    });
+  }
+  const user = db.prepare('SELECT id,name,email,password_hash,plan,mfa_enabled,suspended_at FROM users WHERE email=?').get(email);
   if (!user || !(await bcrypt.compare(password, user.password_hash))) return res.status(401).json({ error: 'Email or password is incorrect.' });
+  if (user.suspended_at) return res.status(403).json({ error: 'This account is suspended.', code: 'ACCOUNT_SUSPENDED' });
+  recordAuthAudit(user.id, 'password_verified', req);
+  if (user.mfa_enabled) {
+    req.session.pendingMfaUserId = user.id;
+    return req.session.save((error) => {
+      if (error) return res.status(500).json({ error: 'Could not start account verification.' });
+      res.status(202).json({ mfaRequired: true });
+    });
+  }
   establishUserSession(req, res, user);
 });
 app.get('/api/auth/options', (_req, res) => {
-  res.json({ googleConfigured: isGoogleAuthConfigured(), passwordResetConfigured: isPasswordResetConfigured() });
+  res.json({ googleConfigured: isGoogleAuthConfigured(), passwordResetConfigured: isPasswordResetConfigured(),
+    emailVerificationConfigured: isPasswordResetConfigured(), mfaAvailable: true });
+});
+app.post('/api/auth/email-verification/request', authLimiter, requireAuth, (req, res) => {
+  const user = db.prepare('SELECT id,email,email_verified FROM users WHERE id=?').get(req.user.id);
+  if (!user || user.email_verified) return res.json({ ok: true, verified: Boolean(user?.email_verified) });
+  if (!isPasswordResetConfigured()) return res.status(503).json({ error: 'Email verification delivery is not configured.' });
+  db.prepare('DELETE FROM email_verification_tokens WHERE user_id=?').run(user.id);
+  const token = crypto.randomBytes(32).toString('hex');
+  db.prepare(`INSERT INTO email_verification_tokens(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)`)
+    .run(crypto.createHash('sha256').update(token).digest('hex'), user.id, new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), nowIso());
+  const verifyUrl = new URL('/app', APP_URL);
+  verifyUrl.hash = `verify=${token}`;
+  setImmediate(() => sendAccountEmail(user.email, 'Verify your SiftLine email',
+    `Verify your SiftLine email:\n\n${verifyUrl.toString()}`,
+    `<p>Verify your SiftLine email.</p><p><a href="${verifyUrl.toString()}">Verify email</a></p>`).catch(() => {}));
+  res.status(202).json({ ok: true });
+});
+app.post('/api/auth/email-verification/confirm', authLimiter, (req, res) => {
+  const token = String(req.body.token || '');
+  if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(400).json({ error: 'The verification link is invalid or expired.' });
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const verification = db.prepare('SELECT user_id FROM email_verification_tokens WHERE token_hash=? AND expires_at>?').get(tokenHash, nowIso());
+  if (!verification) return res.status(400).json({ error: 'The verification link is invalid or expired.' });
+  db.prepare('UPDATE users SET email_verified=1 WHERE id=?').run(verification.user_id);
+  db.prepare('DELETE FROM email_verification_tokens WHERE user_id=?').run(verification.user_id);
+  recordAuthAudit(verification.user_id, 'email_verified', req);
+  res.json({ ok: true });
+});
+app.post('/api/auth/mfa/setup', requireAuth, (req, res) => {
+  const secret = base32Encode(crypto.randomBytes(20));
+  db.prepare('UPDATE users SET mfa_secret=? WHERE id=?').run(secret, req.user.id);
+  const account = encodeURIComponent(req.user.email);
+  const issuer = encodeURIComponent(process.env.MFA_ISSUER || 'SiftLine');
+  res.json({ secret, otpauth: `otpauth://totp/${issuer}:${account}?secret=${secret}&issuer=${issuer}&digits=6&period=30&algorithm=SHA1` });
+});
+app.post('/api/auth/mfa/enable', requireAuth, (req, res) => {
+  const user = db.prepare('SELECT mfa_secret FROM users WHERE id=?').get(req.user.id);
+  if (!user?.mfa_secret || !verifyTotp(user.mfa_secret, req.body.code)) return res.status(400).json({ error: 'Enter a valid six-digit authenticator code.' });
+  db.prepare('UPDATE users SET mfa_enabled=1 WHERE id=?').run(req.user.id);
+  recordAuthAudit(req.user.id, 'mfa_enabled', req);
+  res.json({ enabled: true });
+});
+app.post('/api/auth/mfa/verify', authLimiter, (req, res) => {
+  const userId = req.session.pendingMfaUserId;
+  if (!userId) return res.status(400).json({ error: 'Start password sign-in again before MFA verification.' });
+  const user = db.prepare('SELECT id,name,email,plan,mfa_secret,mfa_enabled,suspended_at FROM users WHERE id=?').get(userId);
+  if (user?.suspended_at) return res.status(403).json({ error: 'This account is suspended.', code: 'ACCOUNT_SUSPENDED' });
+  if (!user?.mfa_enabled || !verifyTotp(user.mfa_secret, req.body.code)) return res.status(401).json({ error: 'The verification code is invalid.' });
+  delete req.session.pendingMfaUserId;
+  recordAuthAudit(user.id, 'mfa_verified', req);
+  establishUserSession(req, res, user);
+});
+app.post('/api/auth/mfa/disable', requireAuth, (req, res) => {
+  if (!verifyTotp(db.prepare('SELECT mfa_secret FROM users WHERE id=?').get(req.user.id)?.mfa_secret, req.body.code)) {
+    return res.status(400).json({ error: 'Enter a valid authenticator code to disable MFA.' });
+  }
+  db.prepare('UPDATE users SET mfa_enabled=0,mfa_secret=NULL WHERE id=?').run(req.user.id);
+  recordAuthAudit(req.user.id, 'mfa_disabled', req);
+  res.json({ enabled: false });
 });
 app.get('/api/auth/google', (req, res) => {
   if (!isGoogleAuthConfigured()) return res.status(503).json({ error: 'Google sign-in is not configured in this deployment.' });
@@ -1183,6 +1834,16 @@ app.get('/api/auth/google/callback', async (req, res) => {
       })();
     }
     if (!user) return fail('account');
+    const suspended = db.prepare('SELECT suspended_at FROM users WHERE id=?').get(user.id);
+    if (suspended?.suspended_at) return fail('account_suspended');
+    const founder = db.prepare(`SELECT f.id,f.name,f.email,f.status,r.name AS role_name
+      FROM founder_accounts f JOIN founder_roles r ON r.id=f.role_id WHERE f.email=?`).get(email);
+    if (founder && founder.status === 'active' && ['founder','ceo'].includes(founder.role_name)) {
+      const handoffToken = crypto.randomBytes(32).toString('hex');
+      unifiedCeoTokens.set(handoffToken, { founderId: founder.id, expiresAt: Date.now() + 2 * 60 * 1000 });
+      recordSecurityEvent('ceo_login_succeeded', 'info', null, req, { founderId: founder.id, source: 'google_oauth' });
+      return res.redirect(`${APP_URL}/ceo?handoff=${handoffToken}`);
+    }
     establishUserSession(req, res, user, () => res.redirect(`${APP_URL}/app`));
   } catch (error) {
     console.error('Google sign-in failed:', error.name);
@@ -1589,7 +2250,7 @@ function cleanupExpiredFormBatches() {
   }
 }
 
-app.post('/api/form-batches/prepare', requireAuth, async (req, res) => {
+app.post('/api/form-batches/prepare', requireAuth, requireEntitlement('bulk_processing'), async (req, res) => {
   cleanupExpiredFormBatches();
   const activeBatch = db.prepare("SELECT id FROM form_batch_runs WHERE user_id=? AND status IN ('prepared','running','cancel_requested') LIMIT 1").get(req.user.id);
   if (activeBatch) return res.status(409).json({ error: 'Finish or discard your existing prepared batch before starting another.' });
@@ -1678,6 +2339,11 @@ app.post('/api/form-batches/:id/confirm', requireAuth, (req, res) => {
   if (req.body.confirm !== true) return res.status(400).json({ error: 'Explicit confirmation is required before sending this batch.' });
   const batch = formBatches.get(String(req.params.id || ''));
   if (!batch || batch.userId !== req.user.id) return res.status(404).json({ error: 'This prepared batch is unavailable. Prepare it again.' });
+  if (process.env.REQUIRE_SUBMISSION_APPROVAL === 'true') {
+    const approval = db.prepare(`SELECT status FROM submission_approvals WHERE owner_id=? AND destination=? AND status='approved'
+      ORDER BY resolved_at DESC LIMIT 1`).get(req.user.id, batch.url);
+    if (!approval) return res.status(409).json({ error: 'Production batch submission approval is required before this batch can run.' });
+  }
   if (batch.expiresAt <= Date.now()) {
     batch.status = 'expired';
     db.prepare("UPDATE form_batch_runs SET status='expired',updated_at=?,finished_at=? WHERE id=? AND user_id=?")
@@ -1761,9 +2427,42 @@ app.get('/api/forms/progress/:jobId', requireAuth, (req, res) => {
   res.json(job.fillProgress || { status: 'idle', completed: 0, total: 0, updatedAt: Date.now() });
 });
 
+app.post('/api/forms/authorize-protected', requireAuth, (req, res) => {
+  const job = jobs.get(String(req.body.jobId || ''));
+  if (!job || job.userId !== req.user.id) return res.status(404).json({ error: 'This form session has expired. Scan the form again.' });
+  const allowed = new Set(['sign_in', 'captcha', 'mfa', 'payment', 'signature', 'consent', 'file_upload', 'verification']);
+  const categories = Array.isArray(req.body.categories) ? req.body.categories.filter((category) => allowed.has(category)) : [];
+  const detected = new Set(job.protectedFields || []);
+  const unauthorized = categories.filter((category) => !detected.has(category));
+  if (unauthorized.length) return res.status(400).json({ error: 'Only detected protected field categories can be authorized.' });
+  if (req.body.confirm !== true || !categories.length) return res.status(400).json({ error: 'Choose at least one protected field category and confirm your authorization.' });
+  job.protectedAuthorizations = new Set([...(job.protectedAuthorizations || []), ...categories]);
+  res.json({
+    authorized: Array.from(job.protectedAuthorizations),
+    protectedFields: job.protectedFields || [],
+  });
+});
+app.post('/api/forms/complete-protected', requireAuth, (req, res) => {
+  const job = jobs.get(String(req.body.jobId || ''));
+  if (!job || job.userId !== req.user.id) return res.status(404).json({ error: 'This form session has expired. Scan the form again.' });
+  if (req.body.confirm !== true) return res.status(400).json({ error: 'Confirm that you completed the authorized protected fields.' });
+  const detected = new Set(job.protectedFields || []);
+  const authorized = job.protectedAuthorizations instanceof Set ? job.protectedAuthorizations : new Set();
+  const incomplete = Array.from(detected).filter((category) => !authorized.has(category));
+  if (incomplete.length) return res.status(400).json({ error: 'Authorize every detected protected field category before continuing.' });
+  job.protectedCompleted = new Set(detected);
+  res.json({ protectedCompleted: Array.from(job.protectedCompleted) });
+});
+
 app.post('/api/forms/fill', requireAuth, async (req, res) => {
   const job = jobs.get(String(req.body.jobId || ''));
   if (!job || job.userId !== req.user.id) return res.status(404).json({ error: 'This form session has expired. Scan the form again.' });
+  if (Array.isArray(job.protectedFields) && job.protectedFields.length) {
+    const authorized = job.protectedAuthorizations instanceof Set ? job.protectedAuthorizations : new Set();
+    const completed = job.protectedCompleted instanceof Set ? job.protectedCompleted : new Set();
+    const pending = job.protectedFields.filter((category) => !authorized.has(category) || !completed.has(category));
+    if (pending.length) return res.status(409).json({ error: 'Protected fields require user authorization and completion before filling this page.', protectedFields: pending });
+  }
   if (job.fillProgress?.status === 'filling' || job.fillProgress?.status === 'moving') {
     return res.status(409).json({ error: 'This page is already being filled. Wait for the current action to finish.' });
   }
@@ -1786,16 +2485,31 @@ app.post('/api/forms/fill', requireAuth, async (req, res) => {
         }
         try {
           if (q.kind === 'text' || q.kind === 'date' || q.kind === 'textarea') {
-            await locatorFor(q.key).fill(String(answer));
+            const control = locatorFor(q.key);
+            try {
+              await control.fill(String(answer));
+            } catch {
+              await control.click();
+              await control.press('Control+A');
+              await control.pressSequentially(String(answer));
+            }
           } else if (q.kind === 'dropdown') {
             const index = q.options.findIndex((option) => String(option).toLowerCase() === String(answer).toLowerCase());
-            if (index < 0) throw new Error(`The answer does not match an available option: ${answer}`);
-            await locatorFor(q.key).selectOption(q.optionValues[index]);
+            if (index < 0 && q.optionValues) throw new Error(`The answer does not match an available option: ${answer}`);
+            if (q.optionValues) {
+              await locatorFor(q.key).selectOption(q.optionValues[index]);
+            } else {
+              const control = locatorFor(q.key);
+              await control.click();
+              await control.pressSequentially(String(answer));
+              await control.press('ArrowDown');
+              await control.press('Enter');
+            }
           } else if (q.kind === 'radio') {
             const target = String(answer).trim().toLowerCase();
             const index = q.options.findIndex((option) => String(option).toLowerCase() === target || String(option).toLowerCase().includes(target));
             if (index < 0) throw new Error(`The answer does not match an available option: ${answer}`);
-            await locatorFor(q.optionKeys[index]).check();
+            await locatorFor(q.optionKeys[index]).click();
           } else if (q.kind === 'checkbox') {
             const selected = (Array.isArray(answer) ? answer : String(answer).split(/[,;\n]/)).map((value) => String(value).trim().toLowerCase()).filter(Boolean);
             if (q.multiple && q.key) {
@@ -1809,14 +2523,21 @@ app.post('/api/forms/fill', requireAuth, async (req, res) => {
                 const option = String(q.options[index]).toLowerCase();
                 const shouldCheck = selected.some((value) => option === value || option.includes(value));
                 const control = locatorFor(q.optionKeys[index]);
-                if (shouldCheck) await control.check(); else await control.uncheck();
+                const checked = await control.evaluate((el) => el.checked === true ||
+                  el.getAttribute('aria-checked') === 'true' ||
+                  el.getAttribute('aria-pressed') === 'true');
+                if (shouldCheck !== checked) await control.click();
               }
             }
           } else if (q.kind === 'boolean') {
             const raw = String(answer).trim().toLowerCase();
             if (!['yes', 'no', 'true', 'false', '1', '0'].includes(raw)) throw new Error('Choose Yes or No for this field.');
             const shouldCheck = ['yes', 'true', '1'].includes(raw);
-            if (shouldCheck) await locatorFor(q.key).check(); else await locatorFor(q.key).uncheck();
+            const control = locatorFor(q.key);
+            const checked = await control.evaluate((el) => el.checked === true ||
+              el.getAttribute('aria-checked') === 'true' ||
+              el.getAttribute('aria-pressed') === 'true');
+            if (shouldCheck !== checked) await control.click();
           } else {
             throw new Error('This field type is not supported by the current browser adapter.');
           }
@@ -1984,6 +2705,12 @@ app.post('/api/forms/submit', requireAuth, async (req, res) => {
   if (req.body.confirm !== true) return res.status(400).json({ error: 'Explicit confirmation is required before submission.' });
   const job = jobs.get(String(req.body.jobId || ''));
   if (!job || job.userId !== req.user.id) return res.status(404).json({ error: 'This form session has expired.' });
+  if (process.env.REQUIRE_SUBMISSION_APPROVAL === 'true') {
+    const destination = String(job.sourceUrl || '');
+    const approval = db.prepare(`SELECT status FROM submission_approvals WHERE owner_id=? AND destination=? AND status='approved'
+      ORDER BY resolved_at DESC LIMIT 1`).get(req.user.id, destination);
+    if (!approval) return res.status(409).json({ error: 'Production submission approval is required before this form can be submitted.' });
+  }
   try {
     const currentState = await pageState(job.page, job.adapter);
     if (!currentState.hasSubmit) return res.status(400).json({ error: 'No supported Submit button is visible. Complete required fields manually and check whether the website uses a custom submission control.' });
@@ -2017,6 +2744,17 @@ app.get('/api/account/export', requireAuth, (req, res) => {
   const batchRuns = db.prepare(`SELECT status,total,completed,attempted,error_code,created_at,updated_at,finished_at
     FROM form_batch_runs WHERE user_id=? ORDER BY created_at`).all(req.user.id);
   const payments = db.prepare('SELECT amount,currency,status,created_at,paid_at FROM payments WHERE user_id=? ORDER BY created_at').all(req.user.id);
+  const profileVersions = db.prepare('SELECT change_note,created_at FROM profile_versions WHERE user_id=? ORDER BY created_at').all(req.user.id);
+  const playbooks = db.prepare('SELECT name,category,config_json,created_at,updated_at FROM application_playbooks WHERE user_id=? ORDER BY created_at').all(req.user.id)
+    .map((item) => ({ name: item.name, category: item.category, config: safeJson(item.config_json, {}), createdAt: item.created_at, updatedAt: item.updated_at }));
+  const preferencesRow = db.prepare('SELECT preferences_json,updated_at FROM workspace_preferences WHERE user_id=?').get(req.user.id);
+  const preferences = safeJson(preferencesRow?.preferences_json, {});
+  const compatibilityEvents = db.prepare('SELECT host,adapter,result,detected_controls,created_at FROM compatibility_events WHERE user_id=? ORDER BY created_at').all(req.user.id);
+  const submissionReports = db.prepare('SELECT destination,report_json,created_at FROM submission_reports WHERE user_id=? ORDER BY created_at').all(req.user.id)
+    .map((item) => ({ destination: item.destination, report: safeJson(item.report_json, {}), createdAt: item.created_at }));
+  const teamMembers = db.prepare('SELECT member_email,role,status,created_at FROM team_members WHERE owner_id=? ORDER BY created_at').all(req.user.id);
+  const auditEvents = db.prepare('SELECT action,details_json,created_at FROM workspace_audit WHERE user_id=? ORDER BY created_at').all(req.user.id)
+    .map((item) => ({ action: item.action, details: safeJson(item.details_json, {}), createdAt: item.created_at }));
   const payload = {
     schemaVersion: 1,
     exportedAt: nowIso(),
@@ -2028,10 +2766,188 @@ app.get('/api/account/export', requireAuth, (req, res) => {
     backgroundTasks,
     formBatchHistory: batchRuns,
     payments,
+    profileVersions,
+    playbooks,
+    preferences,
+    compatibilityEvents,
+    submissionReports,
+    teamMembers,
+    auditEvents,
     exclusions: ['Passwords and password hashes', 'Session identifiers', 'OAuth provider identifiers', 'Form-run answers and active form URLs', 'Temporary upload contents'],
   };
   res.set('Cache-Control', 'no-store');
   res.attachment('siftline-data-export.json').type('application/json').send(JSON.stringify(payload, null, 2));
+});
+
+app.get('/api/intelligence/overview', requireAuth, (req, res) => {
+  const profile = getProfile(req.user.id);
+  const evidence = Array.isArray(profile._evidence) ? profile._evidence : [];
+  const conflicts = evidence.reduce((map, item) => {
+    const field = String(item.field || '').trim();
+    const value = String(item.value || '').trim();
+    if (!field || !value) return map;
+    const key = field.toLowerCase();
+    map[key] ||= { field, values: new Set() };
+    map[key].values.add(value);
+    return map;
+  }, {});
+  const conflictingFacts = Object.values(conflicts)
+    .filter((item) => item.values.size > 1)
+    .map((item) => ({ field: item.field, values: Array.from(item.values).slice(0, 8) }));
+  const versions = db.prepare(`SELECT id,change_note,created_at FROM profile_versions WHERE user_id=? ORDER BY created_at DESC LIMIT 30`)
+    .all(req.user.id);
+  const playbooks = db.prepare(`SELECT id,name,category,config_json,created_at,updated_at FROM application_playbooks WHERE user_id=? ORDER BY updated_at DESC LIMIT 50`)
+    .all(req.user.id).map((item) => ({ ...item, config: safeJson(item.config_json, {}) }));
+  const compatibility = db.prepare(`SELECT host,adapter,result,detected_controls,created_at FROM compatibility_events WHERE user_id=? ORDER BY created_at DESC LIMIT 30`)
+    .all(req.user.id);
+  const reports = db.prepare(`SELECT id,destination,report_json,created_at FROM submission_reports WHERE user_id=? ORDER BY created_at DESC LIMIT 20`)
+    .all(req.user.id).map((item) => ({ id: item.id, destination: item.destination, report: safeJson(item.report_json, {}), createdAt: item.created_at }));
+  const preferenceRow = db.prepare('SELECT preferences_json,updated_at FROM workspace_preferences WHERE user_id=?').get(req.user.id);
+  const preferences = safeJson(preferenceRow?.preferences_json, {
+    language: 'English', rtl: false, localMode: false, documentRetentionDays: 90, activityRetentionDays: 365, maskSensitiveExports: true,
+  });
+  const team = db.prepare(`SELECT id,member_email,role,status,created_at FROM team_members WHERE owner_id=? ORDER BY created_at DESC LIMIT 50`).all(req.user.id);
+  const audit = db.prepare(`SELECT id,action,details_json,created_at FROM workspace_audit WHERE user_id=? ORDER BY created_at DESC LIMIT 50`)
+    .all(req.user.id).map((item) => ({ id: item.id, action: item.action, details: safeJson(item.details_json, {}), createdAt: item.created_at }));
+  const batches = db.prepare(`SELECT id,status,total,completed,attempted,error_code,created_at,updated_at,finished_at FROM form_batch_runs WHERE user_id=? ORDER BY created_at DESC LIMIT 20`)
+    .all(req.user.id);
+  res.json({ conflictingFacts, profileVersions: versions, playbooks, compatibility, reports, preferences, team, audit, batchReceipts: batches });
+});
+
+app.post('/api/intelligence/playbooks', requireAuth, (req, res) => {
+  const name = String(req.body.name || '').trim().slice(0, 80);
+  const category = String(req.body.category || 'Applications').slice(0, 40);
+  const config = req.body.config && typeof req.body.config === 'object' ? req.body.config : {};
+  if (name.length < 2) return res.status(400).json({ error: 'Enter a playbook name.' });
+  const id = crypto.randomUUID(), timestamp = nowIso();
+  db.prepare(`INSERT INTO application_playbooks(id,user_id,name,category,config_json,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?)`).run(id, req.user.id, name, category, JSON.stringify(config).slice(0, 100000), timestamp, timestamp);
+  db.prepare(`INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)`)
+    .run(crypto.randomUUID(), req.user.id, 'playbook_created', JSON.stringify({ id, name, category }), timestamp);
+  res.status(201).json({ playbook: { id, name, category, config, createdAt: timestamp, updatedAt: timestamp } });
+});
+
+app.post('/api/intelligence/preferences', requireAuth, (req, res) => {
+  if (!req.body.preferences || typeof req.body.preferences !== 'object') return res.status(400).json({ error: 'Preferences are invalid.' });
+  const timestamp = nowIso();
+  const preferences = {
+    language: String(req.body.preferences.language || 'English').slice(0, 30),
+    rtl: req.body.preferences.rtl === true,
+    localMode: req.body.preferences.localMode === true,
+    documentRetentionDays: Math.max(1, Math.min(3650, Number(req.body.preferences.documentRetentionDays) || 90)),
+    activityRetentionDays: Math.max(1, Math.min(3650, Number(req.body.preferences.activityRetentionDays) || 365)),
+    maskSensitiveExports: req.body.preferences.maskSensitiveExports !== false,
+  };
+  db.prepare(`INSERT INTO workspace_preferences(user_id,preferences_json,updated_at) VALUES(?,?,?)
+    ON CONFLICT(user_id) DO UPDATE SET preferences_json=excluded.preferences_json,updated_at=excluded.updated_at`)
+    .run(req.user.id, JSON.stringify(preferences), timestamp);
+  res.json({ preferences });
+});
+
+app.post('/api/intelligence/team', requireAuth, requireEntitlement('team_management'), (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const role = ['viewer', 'reviewer', 'operator'].includes(String(req.body.role || '')) ? String(req.body.role) : '';
+  if (!/^\S+@\S+\.\S+$/.test(email) || !role) return res.status(400).json({ error: 'Enter a valid email and team role.' });
+  const id = crypto.randomUUID(), timestamp = nowIso();
+  db.prepare(`INSERT INTO team_members(id,owner_id,member_email,role,status,created_at) VALUES(?,?,?,?,?,?)`)
+    .run(id, req.user.id, email, role, 'invited', timestamp);
+  const token = crypto.randomBytes(32).toString('hex');
+  db.prepare(`INSERT INTO team_invitation_tokens(token_hash,team_member_id,expires_at,created_at) VALUES(?,?,?,?)`)
+    .run(crypto.createHash('sha256').update(token).digest('hex'), id, new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), timestamp);
+  if (isPasswordResetConfigured()) {
+    const acceptUrl = new URL('/app', APP_URL);
+    acceptUrl.hash = `team=${token}`;
+    setImmediate(() => sendAccountEmail(email, 'SiftLine team invitation',
+      `Accept this SiftLine team invitation:\n\n${acceptUrl.toString()}`,
+      `<p>You were invited to a SiftLine workspace as ${role}.</p><p><a href="${acceptUrl.toString()}">Accept invitation</a></p>`).catch(() => {}));
+  }
+  db.prepare(`INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)`)
+    .run(crypto.randomUUID(), req.user.id, 'team_invited', JSON.stringify({ email, role }), timestamp);
+  res.status(201).json({ member: { id, email, role, status: 'invited', createdAt: timestamp } });
+});
+
+app.post('/api/intelligence/team/accept', requireAuth, (req, res) => {
+  const token = String(req.body.token || '');
+  if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(400).json({ error: 'The team invitation is invalid or expired.' });
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const invitation = db.prepare(`SELECT team_member_id FROM team_invitation_tokens WHERE token_hash=? AND expires_at>?`).get(tokenHash, nowIso());
+  if (!invitation) return res.status(400).json({ error: 'The team invitation is invalid or expired.' });
+  const member = db.prepare('SELECT id,owner_id,member_email,role FROM team_members WHERE id=?').get(invitation.team_member_id);
+  if (!member || member.member_email !== req.user.email) return res.status(403).json({ error: 'This invitation belongs to a different account.' });
+  db.prepare("UPDATE team_members SET status='accepted' WHERE id=?").run(member.id);
+  db.prepare('DELETE FROM team_invitation_tokens WHERE team_member_id=?').run(member.id);
+  db.prepare(`INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)`)
+    .run(crypto.randomUUID(), member.owner_id, 'team_accepted', JSON.stringify({ memberEmail: member.member_email, role: member.role }), nowIso());
+  res.json({ accepted: true, role: member.role, ownerId: member.owner_id });
+});
+
+app.post('/api/intelligence/approvals/request', requireAuth, requireEntitlement('submission_approvals'), (req, res) => {
+  const destination = String(req.body.destination || '').trim().slice(0, 500);
+  if (!destination) return res.status(400).json({ error: 'Enter the submission destination.' });
+  const id = crypto.randomUUID(), timestamp = nowIso();
+  db.prepare(`INSERT INTO submission_approvals(id,owner_id,job_id,destination,status,requested_by,created_at)
+    VALUES(?,?,?,?,?,?,?)`).run(id, req.user.id, typeof req.body.jobId === 'string' ? req.body.jobId : null, destination, 'pending', req.user.id, timestamp);
+  db.prepare(`INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)`)
+    .run(crypto.randomUUID(), req.user.id, 'approval_requested', JSON.stringify({ approvalId: id, destination }), timestamp);
+  res.status(201).json({ approval: { id, destination, status: 'pending', createdAt: timestamp } });
+});
+
+app.post('/api/intelligence/approvals/:id/resolve', requireAuth, (req, res) => {
+  const approval = db.prepare('SELECT id,owner_id,status FROM submission_approvals WHERE id=?').get(String(req.params.id || ''));
+  if (!approval) return res.status(404).json({ error: 'Approval request not found.' });
+  const reviewer = db.prepare(`SELECT role,status FROM team_members WHERE owner_id=? AND member_email=? AND status='accepted'`)
+    .get(approval.owner_id, req.user.email);
+  if (approval.owner_id !== req.user.id && !['reviewer', 'operator'].includes(reviewer?.role || '')) {
+    return res.status(403).json({ error: 'Only the owner or an accepted reviewer/operator can resolve this approval.' });
+  }
+  if (!['approved', 'rejected'].includes(String(req.body.status || ''))) return res.status(400).json({ error: 'Choose approved or rejected.' });
+  if (approval.status !== 'pending') return res.status(409).json({ error: 'This approval has already been resolved.' });
+  const timestamp = nowIso();
+  db.prepare(`UPDATE submission_approvals SET status=?,reviewer_id=?,reviewer_note=?,resolved_at=? WHERE id=?`)
+    .run(req.body.status, req.user.id, String(req.body.note || '').slice(0, 1000), timestamp, approval.id);
+  db.prepare(`INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)`)
+    .run(crypto.randomUUID(), approval.owner_id, `approval_${req.body.status}`, JSON.stringify({ approvalId: approval.id, reviewerId: req.user.id }), timestamp);
+  res.json({ approval: { id: approval.id, status: req.body.status, resolvedAt: timestamp } });
+});
+
+app.post('/api/intelligence/compatibility', requireAuth, (req, res) => {
+  let host = 'unknown';
+  try { host = new URL(String(req.body.url || '')).hostname.slice(0, 255); } catch {}
+  const id = crypto.randomUUID(), timestamp = nowIso();
+  const adapter = String(req.body.adapter || 'web').slice(0, 30);
+  const result = ['success', 'needs_review', 'blocked'].includes(String(req.body.result || '')) ? String(req.body.result) : 'needs_review';
+  const detected = Math.max(0, Math.min(10000, Number(req.body.detectedControls) || 0));
+  db.prepare(`INSERT INTO compatibility_events(id,user_id,host,adapter,result,detected_controls,created_at) VALUES(?,?,?,?,?,?,?)`)
+    .run(id, req.user.id, host, adapter, result, detected, timestamp);
+  res.status(201).json({ event: { id, host, adapter, result, detectedControls: detected, createdAt: timestamp } });
+});
+
+app.post('/api/intelligence/readiness', requireAuth, (req, res) => {
+  const destination = String(req.body.destination || '').trim().slice(0, 500);
+  const sections = req.body.sections && typeof req.body.sections === 'object' ? req.body.sections : {};
+  const required = ['requiredFields', 'evidenceConfidence', 'protectedSteps', 'duplicateCheck', 'destinationValidation'];
+  const blocked = required.filter((key) => sections[key] !== true);
+  const report = {
+    ready: blocked.length === 0,
+    blocked,
+    acknowledged: required.filter((key) => sections[key] === true),
+    destination,
+  };
+  const id = crypto.randomUUID(), timestamp = nowIso();
+  db.prepare(`INSERT INTO submission_reports(id,user_id,job_id,destination,report_json,created_at) VALUES(?,?,?,?,?,?)`)
+    .run(id, req.user.id, typeof req.body.jobId === 'string' ? req.body.jobId : null, destination, JSON.stringify(report), timestamp);
+  db.prepare(`INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)`)
+    .run(crypto.randomUUID(), req.user.id, 'readiness_checked', JSON.stringify(report), timestamp);
+  res.json({ report: { id, ...report, createdAt: timestamp } });
+});
+
+app.post('/api/intelligence/profile-version/restore', requireAuth, requireEntitlement('advanced_automation'), (req, res) => {
+  const version = db.prepare('SELECT profile_json FROM profile_versions WHERE id=? AND user_id=?').get(String(req.body.versionId || ''), req.user.id);
+  if (!version) return res.status(404).json({ error: 'Profile version not found.' });
+  const profile = safeJson(version.profile_json, null);
+  if (!profile) return res.status(400).json({ error: 'This profile version cannot be restored.' });
+  const updatedAt = saveProfile(req.user.id, profile);
+  res.json({ profile, updatedAt });
 });
 
 app.delete('/api/account', requireAuth, async (req, res) => {
@@ -2057,6 +2973,282 @@ app.delete('/api/account', requireAuth, async (req, res) => {
   req.session.destroy(() => {});
   res.clearCookie('siftline.sid');
   res.json({ ok: true });
+});
+
+app.use('/api/ceo', ceoSessionMiddleware);
+
+function requireFounder(req, res, next) {
+  const founderId = req.session?.founderId;
+  if (!founderId) return res.status(401).json({ error: 'CEO sign-in required.', code: 'CEO_AUTH_REQUIRED' });
+  const founder = db.prepare(`SELECT f.id,f.name,f.email,f.status,r.name AS role_name
+    FROM founder_accounts f JOIN founder_roles r ON r.id=f.role_id
+    WHERE f.id=?`).get(founderId);
+  if (!founder || founder.status !== 'active' || !['founder', 'ceo'].includes(founder.role_name)) {
+    return res.status(403).json({ error: 'Founder role required.', code: 'FOUNDER_ROLE_REQUIRED' });
+  }
+  req.founder = founder;
+  next();
+}
+function recordFounderAudit(req, action, targetType, targetId, details) {
+  const stamp = nowIso();
+  const safe = redactSensitive(details || {});
+  const row = {
+    id: crypto.randomUUID(),
+    founderId: req.founder.id,
+    action,
+    targetType: targetType || null,
+    targetId: targetId || null,
+    details: safe,
+    ipAddress: String(req.ip || '').slice(0, 100),
+    userAgent: String(req.get('user-agent') || '').slice(0, 500),
+    createdAt: stamp,
+  };
+  db.prepare(`INSERT INTO founder_audit(id,founder_id,action,target_type,target_id,details_json,ip_address,user_agent,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?)`).run(row.id, row.founderId, action, row.targetType, row.targetId,
+      JSON.stringify(row.details), row.ipAddress, row.userAgent, row.createdAt);
+  db.prepare(`INSERT INTO ceo_audit(id,founder_id,action,target_type,target_id,details_json,ip_address,user_agent,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?)`).run(row.id, row.founderId, action, row.targetType, row.targetId,
+      JSON.stringify(row.details), row.ipAddress, row.userAgent, row.createdAt);
+  publishCeoEvent(action, 'info', { targetType: row.targetType, targetId: row.targetId, details: row.details });
+  return row;
+}
+
+app.post('/api/ceo/auth/unified-exchange', authLimiter, (req, res) => {
+  const token = String(req.body.handoffToken || '');
+  const handoff = unifiedCeoTokens.get(token);
+  unifiedCeoTokens.delete(token);
+  if (!handoff || handoff.expiresAt < Date.now()) {
+    return res.status(401).json({ error: 'The CEO sign-in handoff has expired. Sign in again.', code: 'CEO_HANDOFF_EXPIRED' });
+  }
+  const founder = db.prepare(`SELECT f.id,f.name,f.email,f.status,r.name AS role_name
+    FROM founder_accounts f JOIN founder_roles r ON r.id=f.role_id WHERE f.id=?`).get(handoff.founderId);
+  if (!founder || founder.status !== 'active' || !['founder','ceo'].includes(founder.role_name)) {
+    return res.status(403).json({ error: 'Founder role required.', code: 'FOUNDER_ROLE_REQUIRED' });
+  }
+  req.session.regenerate((error) => {
+    if (error) return res.status(500).json({ error: 'Could not create the CEO session.' });
+    req.session.founderId = founder.id;
+    req.session.save((saveError) => {
+      if (saveError) return res.status(500).json({ error: 'Could not save the CEO session.' });
+      recordSecurityEvent('ceo_session_established', 'info', null, req, { founderId: founder.id, source: 'unified_login' });
+      res.json({ founder: { id: founder.id, name: founder.name, email: founder.email, role: founder.role_name } });
+    });
+  });
+});
+
+app.post('/api/ceo/auth/login', (_req, res) => {
+  res.status(410).json({ error: 'Separate CEO sign-in is disabled. Sign in through the SiftLine account form.', code: 'UNIFIED_LOGIN_REQUIRED' });
+});
+
+app.post('/api/ceo/auth/logout', requireFounder, (req, res) => {
+  req.session.destroy(() => {});
+  res.clearCookie(CEO_COOKIE_NAME);
+  res.json({ ok: true });
+});
+app.get('/api/ceo/auth/me', requireFounder, (req, res) => {
+  res.json({ founder: { id: req.founder.id, name: req.founder.name, email: req.founder.email, role: req.founder.role_name } });
+});
+
+app.get('/api/ceo/overview', requireFounder, (_req, res) => {
+  const totalUsers = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
+  const suspendedUsers = db.prepare('SELECT COUNT(*) AS count FROM users WHERE suspended_at IS NOT NULL').get().count;
+  const planCounts = db.prepare('SELECT plan,COUNT(*) AS count FROM users GROUP BY plan').all();
+  const subscriptions = db.prepare('SELECT subscription_status,COUNT(*) AS count FROM users GROUP BY subscription_status').all();
+  const openSupport = db.prepare("SELECT COUNT(*) AS count FROM support_cases WHERE status IN ('open','pending')").get().count;
+  const security24h = db.prepare('SELECT COUNT(*) AS count FROM security_events WHERE created_at>=?')
+    .get(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).count;
+  const operational24h = db.prepare('SELECT COUNT(*) AS count FROM operational_events WHERE created_at>=?')
+    .get(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).count;
+  res.json({
+    users: { total: totalUsers, suspended: suspendedUsers, byPlan: Object.fromEntries(planCounts.map((row) => [row.plan, row.count])) },
+    subscriptions: Object.fromEntries(subscriptions.map((row) => [row.subscription_status, row.count])),
+    support: { openOrPending: openSupport },
+    events24h: { security: security24h, operational: operational24h },
+  });
+});
+
+app.get('/api/ceo/users', requireFounder, (req, res) => {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 25));
+  const offset = (page - 1) * limit;
+  const search = String(req.query.search || '').trim().slice(0, 100);
+  const params = [];
+  let where = '';
+  if (search) { where = ' WHERE (name LIKE ? OR email LIKE ?)'; params.push(`%${search}%`, `%${search}%`); }
+  const total = db.prepare(`SELECT COUNT(*) AS count FROM users${where}`).get(...params).count;
+  const users = db.prepare(`SELECT id,name,email,plan,subscription_status,email_verified,mfa_enabled,
+    suspended_at,suspended_reason,plan_expires_at,created_at FROM users${where}
+    ORDER BY created_at DESC LIMIT ? OFFSET ?`).all(...params, limit, offset);
+  res.json({ users, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+});
+
+app.get('/api/ceo/users/:id', requireFounder, (req, res) => {
+  const user = db.prepare(`SELECT id,name,email,plan,subscription_status,email_verified,mfa_enabled,
+    suspended_at,suspended_reason,plan_expires_at,created_at FROM users WHERE id=?`).get(req.params.id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  const entitlements = db.prepare(`SELECT feature_id,enabled,source,reason,expires_at,updated_at
+    FROM entitlements WHERE user_id=? ORDER BY feature_id`).all(user.id);
+  const usage = db.prepare('SELECT COUNT(*) AS count FROM feature_usage WHERE user_id=?').get(user.id).count;
+  const supportCases = db.prepare('SELECT COUNT(*) AS count FROM support_cases WHERE user_id=?').get(user.id).count;
+  res.json({ user, entitlements, usage: { featureChecks: usage }, supportCases });
+});
+
+app.post('/api/ceo/users/:id/suspend', requireFounder, (req, res) => {
+  const user = db.prepare('SELECT id,email,name FROM users WHERE id=?').get(req.params.id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  const reason = String(req.body.reason || '').trim().slice(0, 500);
+  const timestamp = nowIso();
+  db.prepare('UPDATE users SET suspended_at=?,suspended_reason=? WHERE id=?').run(timestamp, reason || null, user.id);
+  for (const row of db.prepare('SELECT sid,sess FROM sessions').all()) {
+    const sess = safeJson(row.sess, {});
+    if (sess.userId === user.id) db.prepare('DELETE FROM sessions WHERE sid=?').run(row.sid);
+  }
+  recordFounderAudit(req, 'account_suspended', 'user', user.id, { reason: reason || null });
+  recordSecurityEvent('account_suspended', 'warning', user.id, req, { reason: reason || null });
+  res.json({ ok: true, user: { id: user.id, suspendedAt: timestamp, suspendedReason: reason || null } });
+});
+app.post('/api/ceo/users/:id/unsuspend', requireFounder, (req, res) => {
+  const user = db.prepare('SELECT id FROM users WHERE id=?').get(req.params.id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  db.prepare('UPDATE users SET suspended_at=NULL,suspended_reason=NULL WHERE id=?').run(user.id);
+  recordFounderAudit(req, 'account_unsuspended', 'user', user.id, {});
+  recordSecurityEvent('account_unsuspended', 'info', user.id, req, {});
+  res.json({ ok: true, user: { id: user.id, suspendedAt: null } });
+});
+
+function setFeatureOverride(req, res) {
+  const user = db.prepare('SELECT id FROM users WHERE id=?').get(req.params.id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  const featureId = String(req.params.featureId || req.body.featureId || '').trim().slice(0, 100);
+  if (!isPremiumFeature(featureId)) return res.status(400).json({ error: 'Unknown premium feature ID.', code: 'UNKNOWN_FEATURE' });
+  if (typeof req.body.enabled !== 'boolean') return res.status(400).json({ error: 'enabled must be true or false.' });
+  const reason = String(req.body.reason || '').trim().slice(0, 500);
+  let expiresAt = null;
+  if (req.body.expiresAt) {
+    const parsed = new Date(String(req.body.expiresAt));
+    if (Number.isNaN(parsed.getTime())) return res.status(400).json({ error: 'expiresAt must be a valid date.' });
+    expiresAt = parsed.toISOString();
+  }
+  db.prepare(`INSERT INTO entitlements(id,user_id,feature_id,enabled,source,reason,expires_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,?)
+    ON CONFLICT(user_id,feature_id) DO UPDATE SET enabled=excluded.enabled,source='override',
+      reason=excluded.reason,expires_at=excluded.expires_at,updated_at=excluded.updated_at`)
+    .run(crypto.randomUUID(), user.id, featureId, req.body.enabled ? 1 : 0, 'override', reason || null, expiresAt, nowIso());
+  recordFounderAudit(req, 'feature_override_changed', 'feature_override', `${user.id}:${featureId}`, {
+    userId: user.id, featureId, enabled: req.body.enabled, reason: reason || null, expiresAt,
+  });
+  res.json({ ok: true, override: { userId: user.id, featureId, enabled: req.body.enabled, reason: reason || null, expiresAt } });
+}
+app.post('/api/ceo/users/:id/features/:featureId/override', requireFounder, setFeatureOverride);
+app.post('/api/ceo/users/:id/feature-overrides', requireFounder, setFeatureOverride);
+app.delete('/api/ceo/users/:id/features/:featureId/override', requireFounder, (req, res) => {
+  const user = db.prepare('SELECT id FROM users WHERE id=?').get(req.params.id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  const featureId = String(req.params.featureId || '').trim();
+  if (!isPremiumFeature(featureId)) return res.status(400).json({ error: 'Unknown premium feature ID.' });
+  db.prepare('DELETE FROM entitlements WHERE user_id=? AND feature_id=?').run(user.id, featureId);
+  recordFounderAudit(req, 'feature_override_removed', 'feature_override', `${user.id}:${featureId}`, { userId: user.id, featureId });
+  res.json({ ok: true });
+});
+
+app.get('/api/ceo/support/cases', requireFounder, (req, res) => {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 25));
+  const offset = (page - 1) * limit;
+  const status = String(req.query.status || '').trim();
+  let where = '';
+  const params = [];
+  if (['open', 'pending', 'resolved', 'closed'].includes(status)) { where = ' WHERE status=?'; params.push(status); }
+  const total = db.prepare(`SELECT COUNT(*) AS count FROM support_cases${where}`).get(...params).count;
+  const cases = db.prepare(`SELECT id,user_id,subject,description,status,priority,assigned_founder_id,created_at,updated_at,resolved_at
+    FROM support_cases${where} ORDER BY updated_at DESC LIMIT ? OFFSET ?`).all(...params, limit, offset);
+  res.json({ cases, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+});
+app.post('/api/ceo/support/cases', requireFounder, (req, res) => {
+  const subject = String(req.body.subject || '').trim().slice(0, 200);
+  const description = String(req.body.description || '').trim().slice(0, 5000);
+  if (!subject || !description) return res.status(400).json({ error: 'Subject and description are required.' });
+  const userId = typeof req.body.userId === 'string' ? req.body.userId : null;
+  if (userId && !db.prepare('SELECT id FROM users WHERE id=?').get(userId)) return res.status(404).json({ error: 'User not found.' });
+  const priority = ['low', 'normal', 'high', 'urgent'].includes(req.body.priority) ? req.body.priority : 'normal';
+  const id = crypto.randomUUID(), stamp = nowIso();
+  db.prepare(`INSERT INTO support_cases(id,user_id,subject,description,status,priority,assigned_founder_id,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,?,?)`).run(id, userId, subject, description, 'open', priority, req.founder.id, stamp, stamp);
+  recordFounderAudit(req, 'support_case_created', 'support_case', id, { status: 'open', priority });
+  res.status(201).json({ case: { id, userId, subject, description, status: 'open', priority, createdAt: stamp, updatedAt: stamp } });
+});
+app.patch('/api/ceo/support/cases/:id', requireFounder, (req, res) => {
+  const supportCase = db.prepare('SELECT id,status FROM support_cases WHERE id=?').get(req.params.id);
+  if (!supportCase) return res.status(404).json({ error: 'Support case not found.' });
+  const status = ['open', 'pending', 'resolved', 'closed'].includes(req.body.status) ? req.body.status : supportCase.status;
+  const priority = ['low', 'normal', 'high', 'urgent'].includes(req.body.priority) ? req.body.priority : null;
+  const stamp = nowIso();
+  db.prepare(`UPDATE support_cases SET status=?,priority=COALESCE(?,priority),assigned_founder_id=?,
+    updated_at=?,resolved_at=? WHERE id=?`)
+    .run(status, priority, req.founder.id, stamp, ['resolved', 'closed'].includes(status) ? stamp : null, supportCase.id);
+  recordFounderAudit(req, 'support_case_updated', 'support_case', supportCase.id, { status, priority });
+  res.json({ ok: true, case: { id: supportCase.id, status, priority, updatedAt: stamp } });
+});
+
+app.get('/api/ceo/audit', requireFounder, (req, res) => {
+  const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+  const rows = db.prepare(`SELECT id,founder_id,action,target_type,target_id,details_json,ip_address,user_agent,created_at
+    FROM ceo_audit ORDER BY created_at DESC LIMIT ?`).all(limit);
+  res.json({ audit: rows.map((row) => ({
+    ...row, details: safeJson(row.details_json, {}), details_json: undefined,
+  })) });
+});
+app.get('/api/ceo/security-events', requireFounder, (req, res) => {
+  const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+  const rows = db.prepare(`SELECT id,event_type,severity,user_id,ip_address,details_json,created_at
+    FROM security_events ORDER BY created_at DESC LIMIT ?`).all(limit);
+  res.json({ events: rows.map((row) => ({ ...row, details: safeJson(row.details_json, {}) })) });
+});
+app.get('/api/ceo/operational-events', requireFounder, (req, res) => {
+  const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+  const rows = db.prepare(`SELECT id,event_type,severity,details_json,created_at
+    FROM operational_events ORDER BY created_at DESC LIMIT ?`).all(limit);
+  res.json({ events: rows.map((row) => ({ ...row, details: safeJson(row.details_json, {}) })) });
+});
+
+app.get('/api/ceo/events', requireFounder, (req, res) => {
+  res.set({
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    'Connection': 'keep-alive',
+  });
+  res.flushHeaders();
+  res.write(`data: ${JSON.stringify({ type: 'connected', createdAt: nowIso() })}\n\n`);
+  for (const event of ceoEventBuffer.slice(-50)) {
+    res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+  }
+  ceoSseClients.add(res);
+  req.on('close', () => ceoSseClients.delete(res));
+  const heartbeat = setInterval(() => {
+    if (!res.writableEnded) res.write(': heartbeat\n\n');
+  }, 25000);
+  heartbeat.unref();
+  req.on('close', () => clearInterval(heartbeat));
+});
+
+app.get('/api/entitlements/me', requireAuth, (req, res) => {
+  const features = [...PREMIUM_FEATURE_IDS].map((featureId) => ({ featureId, ...getEntitlement(req.user.id, featureId) }));
+  res.json({ features });
+});
+app.post('/api/entitlements/check', requireAuth, (req, res) => {
+  const featureId = String(req.body.featureId || '').trim();
+  if (!isPremiumFeature(featureId)) return res.status(404).json({ error: 'Unknown premium feature ID.', code: 'UNKNOWN_FEATURE' });
+  const entitlement = getEntitlement(req.user.id, featureId);
+  res.status(entitlement.allowed ? 200 : 402).json({ featureId, ...entitlement });
+});
+
+app.get('/ceo', ceoSessionMiddleware, (req, res) => {
+  if (req.query.handoff || req.session?.founderId) return res.sendFile(path.join(ROOT, 'index.html'));
+  return res.redirect('/app?auth=login&return=/ceo');
+});
+app.get(/^\/ceo(?:\/.*)?$/, ceoSessionMiddleware, (req, res) => {
+  if (req.query.handoff || req.session?.founderId) return res.sendFile(path.join(ROOT, 'index.html'));
+  return res.redirect('/app?auth=login&return=/ceo');
 });
 
 app.get('/api/billing/plans', (_req, res) => res.json({
@@ -2099,7 +3291,10 @@ app.post('/api/billing/checkout', requireAuth, async (req, res) => {
   }
 });
 app.get('/', (_req, res) => res.sendFile(path.join(ROOT, 'index.html')));
-app.get('/app', (_req, res) => res.sendFile(path.join(ROOT, 'index.html')));
+app.get('/app', ceoSessionMiddleware, (req, res) => {
+  if (req.session?.founderId) return res.redirect('/ceo');
+  return res.sendFile(path.join(ROOT, 'index.html'));
+});
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'SiftLine' }));
 app.use((error, _req, res, _next) => {
   if (error instanceof multer.MulterError) return res.status(400).json({ error: error.code === 'LIMIT_FILE_SIZE' ? 'Each uploaded file must be 12 MB or smaller.' : error.message });
@@ -2115,6 +3310,7 @@ setInterval(async () => {
   }
   cleanupExpiredFormBatches();
   db.prepare('DELETE FROM sessions WHERE expire < ?').run(Date.now());
+  applyRetentionPolicies();
 }, 5 * 60 * 1000).unref();
 
 const server = app.listen(PORT, () => {
@@ -2130,6 +3326,7 @@ const server = app.listen(PORT, () => {
   db.prepare('DELETE FROM background_tasks WHERE finished_at IS NOT NULL AND finished_at < ?').run(new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString());
   db.prepare('DELETE FROM form_batch_runs WHERE finished_at IS NOT NULL AND finished_at < ?').run(new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString());
   cleanupOrphanedTemporaryUploads();
+  applyRetentionPolicies();
   scheduleDocumentWorker();
 });
 async function shutdown() {

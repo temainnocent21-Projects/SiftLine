@@ -1,6 +1,33 @@
 # SiftLine Commercial — v3.0
 
+## Added intelligence and safety suite
+
+- Form fingerprint awareness and saved-workflow change detection.
+- Answer confidence review with evidence-linked suggestions.
+- Authorized protected-step checkpoints for sign-in, CAPTCHA, MFA, payment, signature, consent, upload, and verification handoffs.
+- Live fill-session status and processed-control progress.
+- Profile conflict detection and restorable profile snapshots.
+- Reusable application playbooks and submission readiness reports.
+- Smart missing-information review and required-field readiness checks.
+- Team invitations for viewers, reviewers, and operators plus account audit events.
+- Accessibility, language, RTL, private-processing preference, and retention controls.
+- Form compatibility event recording and batch-safety receipts.
+- Local/private-mode preference, export masking preference, and new account-export sections for intelligence data.
+- Founder/CEO console foundation at `/ceo` with separate session cookies and real account, audit, support, security, operational, entitlement, and suspension controls.
+
 **SiftLine** is a universal document-to-form automation workspace. A user uploads source documents in a range of common formats; SiftLine extracts facts into a private, reusable profile; the user provides a public form URL; and SiftLine maps supported form fields to the extracted information, shows evidence-backed suggestions, and fills the fields after the user reviews them.
+
+## Deployment operations
+
+- Run `npm run backup` to create a timestamped SQLite backup in `BACKUP_DIR` or `./backups`.
+- Set `DATABASE_URL` and run `npm run migrate:postgres` after provisioning the PostgreSQL schema and before switching the application data adapter.
+- Set `CLAMAV_SOCKET` or `CLAMAV_HOST` to enable optional ClamAV scanning. Files are rejected when ClamAV reports an infection.
+- Set `REQUIRE_SUBMISSION_APPROVAL=true` to require an approved submission record before individual or batch submission.
+- Configure `RESEND_API_KEY` and `EMAIL_FROM` to enable email verification and team invitations.
+- Configure an authenticator app through the account security panel to enable TOTP MFA.
+- Set `CEO_BOOTSTRAP_EMAIL` and `CEO_BOOTSTRAP_PASSWORD_HASH` to provision the first founder account. Generate the password hash with bcrypt, never store the plain founder password in `.env`.
+- Set `CEO_SESSION_SECRET` to a separate production random secret and keep `CEO_COOKIE_NAME` unique from normal account sessions.
+- Retention preferences remove old document records and audit events; temporary files are swept automatically.
 
 The product name is a working brand choice. Trademark, company-name and domain availability have not been legally cleared.
 
@@ -73,7 +100,11 @@ The workspace can prepare up to 500 records for one public, single-page Google F
 
 Batch answers and the form URL are held in an in-memory job and are not saved to the batch-history table, usage events or application logs. The Playwright browser may use temporary runtime storage, and Google receives each response that is submitted. Only status, counts and redacted error codes are persisted. Prepared batches expire after 15 minutes. Processing runs in the single SiftLine server process; do not horizontally scale this feature without redesigning its private payload handling and worker coordination. A server restart interrupts a running batch and does not retry it; the user must check the Google Form before preparing another batch because the in-flight response may already have been accepted. The batch stops if the form's question structure changes, a response cannot be confirmed, or sign-in, CAPTCHA, consent, signature, payment or unsupported controls appear. It never works around those conditions.
 
-### Important boundaries
+#### Authorized protected fields
+
+Public forms may expose sign-in, CAPTCHA, MFA, payment, signature, consent, file-upload or verification fields. Individual form sessions detect these categories and require explicit per-category authorization plus a separate confirmation that the user completed them. SiftLine does not solve CAPTCHA challenges, collect account secrets or card details, bypass MFA, apply signatures, give consent, or upload files. After authorization and manual completion, the remaining supported fields can be filled, and submission remains a separate confirmation.
+
+## Important boundaries
 
 “Any form” is the product goal, not a guarantee that every website will work. This version does not bypass or automate:
 

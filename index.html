@@ -8,7 +8,7 @@
   <meta name="description" content="SiftLine turns trusted information into evidence-backed answers for any accessible form.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23272725'/%3E%3Cpath d='M14 20h36M14 32h23M14 44h15' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='44' r='9' fill='%23d97757'/%3E%3C/svg%3E">
   <title>SiftLine — Trusted form filling</title>
-  <script>document.documentElement.classList.add(location.pathname==='/app'?'dashboard-mode':'marketing-mode');</script>
+  <script>document.documentElement.classList.add(location.pathname.startsWith('/ceo')?'ceo-mode':location.pathname==='/app'?'dashboard-mode':'marketing-mode');</script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
     :root{--ink:#17221d;--muted:#728078;--line:#e4eae5;--paper:#f5f8f5;--white:#fff;--green:#b7f36b;--green-dark:#315e27;--forest:#10251b;--forest2:#193728;--red:#bd554e;--amber:#a96c1b;--shadow:0 16px 45px rgba(23,34,29,.07)}
@@ -55,6 +55,21 @@
     .plan-card{border-radius:13px}.plan-card.featured{border-color:#d97757;box-shadow:0 10px 30px rgba(217,119,87,.08)}.plan-current{background:#f8eee8;color:#a85f45}
     .auth-modal{border-radius:16px}.auth-logo span{color:#d97757}.auth-modal h2{letter-spacing:-.5px}.auth-modal>p{color:#777773}.auth-close{background:#f1f1ec}
     .toast{background:#292a27;border:1px solid #454640}
+    .protected-field-panel{margin:12px 0;padding:16px;border:1px solid #e5d6ca;border-radius:12px;background:#fffaf6}
+    .protected-field-panel .option-list{margin:10px 0 12px}
+    .intelligence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.intelligence-metric{margin-top:14px;padding:12px;border:1px solid #e8e5dc;border-radius:10px;background:#fafaf6;font:800 12px Manrope}.intelligence-grid .evidence-list{max-height:220px;margin-top:12px}
+    .plans-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .intelligence-grid>.card{position:relative;overflow:hidden}
+    .intelligence-grid>.card:before{content:"";position:absolute;right:-60px;top:-60px;width:120px;height:120px;border:1px solid rgba(217,119,87,.07);border-radius:50%;box-shadow:0 0 0 18px rgba(217,119,87,.018),0 0 0 36px rgba(217,119,87,.012);animation:ambient-glow-drift 12s ease-in-out infinite;pointer-events:none}
+    .intelligence-metric{position:relative;overflow:hidden}
+    .intelligence-metric:after{content:"";position:absolute;top:0;bottom:0;width:30%;left:-35%;background:linear-gradient(90deg,transparent,rgba(217,119,87,.10),transparent);animation:sift-batch-flow 3.2s ease-in-out infinite}
+    .protected-field-panel{position:relative;overflow:hidden}
+    .protected-field-panel:before{content:"";position:absolute;right:-45px;top:-45px;width:90px;height:90px;border:1px solid rgba(217,119,87,.12);border-radius:50%;animation:sift-protected-ring 2.6s ease-in-out infinite}
+    .protected-field-panel .option-pill:before{content:"";width:5px;height:5px;border-radius:50%;background:#d97757;box-shadow:0 0 0 3px rgba(217,119,87,.08);animation:sift-node-trace 2.4s ease-in-out infinite}
+    .batch-preview-table tbody tr{animation:sift-extract-pulse 4.2s ease-in-out infinite}
+    .batch-preview-table tbody tr:nth-child(2n){animation-delay:-1.1s}
+    .batch-progress-notice,.batch-history-item{position:relative;overflow:hidden}
+    .batch-history-item:after{content:"";position:absolute;left:-30%;top:0;width:22%;height:100%;background:linear-gradient(90deg,transparent,rgba(136,168,120,.08),transparent);animation:sift-batch-flow 4s ease-in-out infinite}
     @keyframes fs-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
     @keyframes fs-pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,119,87,.18)}50%{box-shadow:0 0 0 6px rgba(217,119,87,0)}}
     .page.active>.welcome,.page.active>.tab-heading{animation:fs-enter .42s ease-out both}
@@ -91,6 +106,62 @@
     .auth-logo-mark{width:34px;height:34px;background:#2a2b28;border:1px solid #3a3b35}.auth-logo-mark svg{width:25px;height:25px}.auth-logo-mark .sift-rail{stroke:#fff;stroke-width:1.7;stroke-linecap:round}.auth-logo-mark .sift-signal{fill:#d97757}.auth-logo span:not(.auth-logo-mark){color:#d97757}.auth-logo-mark:after{display:none}
     .dashboard-mode #landing-page{display:none}.marketing-mode .app-shell{display:none!important}.marketing-mode #landing-page{display:block}
     .landing{--l-ink:#262724;--l-muted:#77786f;--l-paper:#f8f7f2;--l-coral:#da7959;--l-line:#e8e5dc;background:var(--l-paper);color:var(--l-ink);min-height:100vh;overflow:hidden}
+    @keyframes ambient-grid-pan{0%{background-position:0 0,0 0,0 0}50%{background-position:32px 18px,-24px 14px,18px -20px}100%{background-position:64px 36px,-48px 28px,36px -40px}}
+    @keyframes ambient-glow-drift{0%,100%{transform:translate3d(-3%,2%,0) scale(.96)}35%{transform:translate3d(5%,-4%,0) scale(1.08)}70%{transform:translate3d(8%,4%,0) scale(1.02)}}
+    @keyframes ambient-particle-drift{0%{transform:translate3d(0,0,0);background-position:0 0}100%{transform:translate3d(-22px,-38px,0);background-position:44px 76px}}
+    body{position:relative}
+    body:before,body:after{content:"";position:fixed;inset:-12%;z-index:0;pointer-events:none;will-change:transform,background-position}
+    body:before{
+      background:
+        radial-gradient(circle at 18% 18%,rgba(217,119,87,.12),transparent 18%),
+        radial-gradient(circle at 82% 24%,rgba(137,158,125,.10),transparent 20%),
+        radial-gradient(circle at 70% 82%,rgba(222,188,164,.12),transparent 22%);
+      animation:ambient-glow-drift 18s ease-in-out infinite
+    }
+    body:after{
+      inset:-20%;
+      opacity:.42;
+      background-image:
+        linear-gradient(rgba(93,100,86,.055) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(93,100,86,.055) 1px,transparent 1px),
+        radial-gradient(circle,rgba(217,119,87,.38) 0 1px,transparent 1.5px);
+      background-size:72px 72px,72px 72px,34px 34px;
+      background-position:0 0,0 0,11px 9px;
+      mask-image:linear-gradient(to bottom,rgba(0,0,0,.7),rgba(0,0,0,.18) 55%,rgba(0,0,0,.5));
+      animation:ambient-grid-pan 24s linear infinite
+    }
+    .marketing-mode body,.marketing-mode{background:#f8f7f2}
+    .dashboard-mode body{background:#f4f4ef}
+    .dashboard-mode body:before{
+      background:
+        radial-gradient(circle at 13% 20%,rgba(217,119,87,.10),transparent 16%),
+        radial-gradient(circle at 88% 18%,rgba(137,158,125,.10),transparent 19%),
+        radial-gradient(circle at 72% 88%,rgba(222,188,164,.10),transparent 21%)
+    }
+    .dashboard-mode body:after{opacity:.34;background-size:64px 64px,64px 64px,38px 38px}
+    .landing,.app-shell{position:relative;z-index:2}
+    .marketing-mode .land-nav{border-bottom:1px solid rgba(232,229,220,.58);backdrop-filter:blur(8px)}
+    .marketing-mode .land-section,.marketing-mode .land-hero{position:relative;isolation:isolate}
+    .marketing-mode .land-section:after{
+      content:"";position:absolute;z-index:-1;width:420px;height:420px;right:-260px;top:12%;
+      border:1px solid rgba(217,119,87,.11);border-radius:50%;
+      box-shadow:0 0 0 34px rgba(217,119,87,.025),0 0 0 68px rgba(217,119,87,.018);
+      animation:ambient-glow-drift 22s ease-in-out infinite;pointer-events:none
+    }
+    .dashboard-mode .main:before{
+      content:"";position:fixed;z-index:-1;width:520px;height:520px;right:-320px;top:18%;
+      border-radius:50%;border:1px solid rgba(217,119,87,.09);
+      box-shadow:0 0 0 42px rgba(217,119,87,.018),0 0 0 84px rgba(217,119,87,.012);
+      animation:ambient-glow-drift 24s ease-in-out infinite;pointer-events:none
+    }
+    .dashboard-mode .sidebar{box-shadow:0 8px 28px rgba(54,50,42,.055)}
+    .modal-backdrop.show{background:rgba(18,25,20,.60)}
+    .modal-backdrop.show:before{
+      content:"";position:absolute;width:460px;height:460px;left:calc(50% - 230px);top:calc(50% - 230px);
+      border-radius:50%;background:radial-gradient(circle,rgba(217,119,87,.18),transparent 68%);
+      animation:ambient-glow-drift 9s ease-in-out infinite;pointer-events:none
+    }
+    .auth-modal{position:relative;z-index:2}
     .land-wrap{width:min(1160px,calc(100% - 48px));margin:0 auto}
     .land-nav{height:76px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:5}
     .land-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}.land-logo{width:36px;height:36px;border-radius:12px;background:#272825;display:grid;place-items:center;box-shadow:inset 0 1px rgba(255,255,255,.1)}.land-logo svg{width:26px;height:26px}.land-logo .sift-rail{stroke:#fff;stroke-width:1.7;stroke-linecap:round}.land-logo .sift-signal{fill:#da7959}.land-word{font:800 18px Manrope;letter-spacing:-.7px}.land-word span{color:var(--l-coral)}
@@ -100,6 +171,19 @@
     .land-orbit-dot{position:absolute;width:9px;height:9px;left:19%;top:21%;border-radius:50%;background:#d97757;box-shadow:0 0 0 7px rgba(217,119,87,.09);animation:land-float 5s ease-in-out infinite}.land-orbit-dot.two{left:auto;top:auto;right:17%;bottom:22%;width:6px;height:6px;background:#859578;animation-delay:-2.3s}
     .land-copy{max-width:560px;position:relative;z-index:2}.land-kicker{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #e8e2d7;border-radius:30px;background:rgba(255,255,255,.72);font-size:9px;font-weight:800;letter-spacing:.8px;color:#77766d;text-transform:uppercase}.land-kicker i{width:6px;height:6px;border-radius:50%;background:var(--l-coral);box-shadow:0 0 0 4px rgba(217,119,87,.11)}
     .land-copy h1{font:700 clamp(42px,5.7vw,72px)/1.04 Manrope;letter-spacing:-3.6px;margin:22px 0 18px;max-width:650px}.land-copy h1 em{font-style:normal;color:var(--l-coral)}.land-copy>p{font-size:15px;line-height:1.75;color:#77786f;max-width:500px;margin:0}.land-actions{display:flex;gap:10px;align-items:center;margin-top:27px}.land-proof{display:flex;align-items:center;gap:9px;margin-top:21px;color:#888980;font-size:10px}.land-proof svg{width:15px;height:15px;color:#849875}
+    .land-kicker{animation:sl-kicker-enter .7s cubic-bezier(.2,.8,.2,1) .12s both;overflow:hidden}
+    .land-kicker i{animation:sl-kicker-dot 2.4s ease-in-out infinite}
+    .land-copy h1{animation:sl-headline-enter .95s cubic-bezier(.16,1,.3,1) .12s both}
+    .land-copy h1 em{display:inline-block;background:linear-gradient(105deg,#d97757 0%,#efad91 36%,#d97757 68%,#c95f43 100%);background-size:220% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:sl-coral-shimmer 4.8s ease-in-out infinite}
+    .land-copy>p{animation:sl-copy-enter .85s cubic-bezier(.16,1,.3,1) .38s both}
+    .land-copy>p.motion-line span{display:block;opacity:0;transform:translateY(12px);animation:sl-copy-enter .72s cubic-bezier(.16,1,.3,1) forwards}
+    .land-copy>p.motion-line span:nth-child(1){animation-delay:.48s}.land-copy>p.motion-line span:nth-child(2){animation-delay:.66s}.land-copy>p.motion-line span:nth-child(3){animation-delay:.84s}
+    .land-actions{animation:sl-copy-enter .8s cubic-bezier(.16,1,.3,1) .92s both}
+    .land-actions .land-cta:first-child{position:relative;overflow:hidden}
+    .land-actions .land-cta:first-child:after{content:"";position:absolute;left:-35%;top:-60%;width:22%;height:220%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);transform:rotate(18deg);animation:ai-ribbon 4.8s ease-in-out 2s infinite;pointer-events:none}
+    .land-actions .land-cta span{display:inline-block;animation:sl-button-arrow 2.2s ease-in-out infinite}
+    .land-proof{position:relative;overflow:hidden;animation:sl-copy-enter .8s cubic-bezier(.16,1,.3,1) 1.08s both}
+    .land-proof:after{content:"";position:absolute;left:-10%;top:50%;width:55px;height:1px;background:linear-gradient(90deg,transparent,#9aa987,transparent);animation:sl-proof-sweep 4.6s ease-in-out 1.6s infinite}
     .land-demo{position:relative;z-index:2;padding:25px;border:1px solid rgba(255,255,255,.82);border-radius:20px;background:rgba(255,255,255,.78);box-shadow:0 28px 75px rgba(54,48,38,.10);backdrop-filter:blur(16px);transform:rotate(1.2deg);animation:land-card-enter .85s cubic-bezier(.2,.8,.2,1) .18s both,land-card-float 8s ease-in-out 1.1s infinite}
     .demo-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #eeece5}.demo-heading{font:800 12px Manrope}.demo-heading small{display:block;font:500 9px 'DM Sans';color:#92938a;margin-top:4px}.demo-status{display:flex;align-items:center;gap:6px;color:#77836d;font-size:9px;font-weight:700}.demo-status i{width:6px;height:6px;border-radius:50%;background:#8aa378}
     .demo-step{display:flex;align-items:center;gap:10px;margin:18px 0 13px}.demo-step-num{width:23px;height:23px;border-radius:7px;background:#f3eee6;color:#9e7259;display:grid;place-items:center;font-size:9px;font-weight:800}.demo-step strong{font-size:10px}.demo-step small{display:block;color:#9b9b93;font-size:9px;margin-top:3px}
@@ -109,7 +193,7 @@
     .land-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.land-card{position:relative;overflow:hidden;padding:22px;border:1px solid #e8e6de;border-radius:14px;background:rgba(255,255,255,.8);min-height:188px;transition:transform .25s,box-shadow .25s,border-color .25s}.land-card:hover{transform:translateY(-5px);box-shadow:0 16px 38px rgba(47,45,38,.07);border-color:#dad5c9}.land-card-icon{width:37px;height:37px;border-radius:11px;display:grid;place-items:center;background:#f2eee7;color:#a96e55;font-size:16px}.land-card h3{font:800 14px Manrope;margin:17px 0 8px}.land-card p{font-size:11px;line-height:1.65;color:#7e7f77;margin:0}.land-card .land-card-note{display:inline-block;margin-top:12px;color:#9a785f;font-size:9px;font-weight:800}
     .land-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:flow}.land-flow-item{position:relative;padding:22px 18px;border:1px solid #e8e6de;border-radius:13px;background:#fff;counter-increment:flow}.land-flow-item:before{content:"0" counter(flow);display:block;font:800 10px Manrope;color:#d17a5b;margin-bottom:26px}.land-flow-item:not(:last-child):after{content:"";position:absolute;right:-13px;top:31px;width:14px;height:1px;background:#d8d4ca}.land-flow-item h3{font:800 13px Manrope;margin:0 0 7px}.land-flow-item p{font-size:10px;line-height:1.55;color:#82837a;margin:0}
     .land-boundaries{display:grid;grid-template-columns:1fr 1fr;gap:14px}.land-boundary{border-radius:14px;padding:22px;border:1px solid #e7e5dd;background:#fff}.land-boundary h3{display:flex;align-items:center;gap:9px;font:800 13px Manrope;margin:0 0 15px}.land-boundary h3 i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:#eff3ea;color:#778e68;font-style:normal}.land-boundary.manual h3 i{background:#f7eee8;color:#ae795c}.land-boundary ul{list-style:none;padding:0;margin:0;display:grid;gap:11px}.land-boundary li{font-size:10px;color:#77786f;line-height:1.5;padding-left:17px;position:relative}.land-boundary li:before{content:"";position:absolute;left:1px;top:5px;width:6px;height:6px;border-radius:50%;background:#8da27d}.land-boundary.manual li:before{background:#d29a78}
-    .land-pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.land-price-card{padding:23px;border:1px solid #e6e4dc;border-radius:14px;background:#fff}.land-price-card.featured{border-color:#d9ab95;box-shadow:0 12px 34px rgba(169,110,85,.09)}.land-price-card h3{font:800 14px Manrope;margin:0}.land-price{font:800 27px Manrope;letter-spacing:-1px;margin:16px 0 4px}.land-price small{font:500 10px 'DM Sans';letter-spacing:0;color:#888980}.land-price-copy{color:#7d7e76;font-size:10px;line-height:1.5;min-height:31px}.land-price-card ul{list-style:none;display:grid;gap:10px;margin:20px 0;padding:0}.land-price-card li{font-size:10px;color:#686a62;display:flex;gap:8px}.land-price-card li:before{content:"✓";color:#839876;font-weight:800}.land-price-card .land-cta{width:100%;margin-top:5px}.land-price-note{margin-top:15px;color:#8c8d85;font-size:9px;line-height:1.6}
+    .land-pricing{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.land-price-card{position:relative;overflow:hidden;padding:23px;border:1px solid #e6e4dc;border-radius:14px;background:#fff}.land-price-card.featured{border-color:#d9ab95;box-shadow:0 12px 34px rgba(169,110,85,.09)}.land-price-card h3{font:800 14px Manrope;margin:0}.land-price{font:800 27px Manrope;letter-spacing:-1px;margin:16px 0 4px}.land-price small{font:500 10px 'DM Sans';letter-spacing:0;color:#888980}.land-price-copy{color:#7d7e76;font-size:10px;line-height:1.5;min-height:31px}.land-price-card ul{list-style:none;display:grid;gap:10px;margin:20px 0;padding:0}.land-price-card li{font-size:10px;color:#686a62;display:flex;gap:8px}.land-price-card li:before{content:"✓";color:#839876;font-weight:800}.land-price-card .land-cta{width:100%;margin-top:5px}.land-price-note{margin-top:15px;color:#8c8d85;font-size:9px;line-height:1.6}
     .land-privacy{display:grid;grid-template-columns:1fr auto;align-items:center;gap:35px;padding:31px;border-radius:16px;background:#292a27;color:#f5f4ed}.land-privacy h2{font:700 25px/1.2 Manrope;letter-spacing:-.8px;margin:0 0 10px}.land-privacy p{font-size:11px;line-height:1.65;color:#c0c0b7;margin:0;max-width:640px}.land-privacy .land-cta{background:#f1eee5;color:#2d2e2a;white-space:nowrap}
     .land-faq{display:grid;grid-template-columns:1fr 1fr;gap:10px}.land-faq details{border:1px solid #e8e6de;border-radius:11px;background:#fff;padding:15px 16px}.land-faq summary{font-size:11px;font-weight:800;cursor:pointer}.land-faq p{font-size:10px;line-height:1.65;color:#77786f;margin:10px 0 0}.land-bottom{padding:28px 0 36px;border-top:1px solid #e7e5dc;display:flex;justify-content:space-between;gap:14px;color:#898a82;font-size:9px}.land-bottom a{color:inherit;text-decoration:none}
     .reveal{opacity:1;transform:none;transition:opacity .65s ease,transform .65s cubic-bezier(.2,.75,.2,1)}html.motion-ready .reveal{opacity:0;transform:translateY(16px)}html.motion-ready .reveal.in-view{opacity:1;transform:none}.reveal:nth-child(2){transition-delay:.06s}.reveal:nth-child(3){transition-delay:.12s}
@@ -141,6 +225,28 @@
     .dashboard-mode .account{padding:0 2px 0 8px;white-space:nowrap}
     .dashboard-mode .avatar{background:#eee9df;color:#a95d43}
     .dashboard-mode .account small{color:#85857d}
+    .dashboard-mode .nav button{position:relative;overflow:hidden}
+    .dashboard-mode .nav button:after{content:"";position:absolute;left:-20%;bottom:0;width:18%;height:2px;border-radius:20px;background:linear-gradient(90deg,transparent,#d97757,transparent);opacity:0}
+    .dashboard-mode .nav button.active:after{opacity:.8;animation:sift-nav-trace 3.8s ease-in-out infinite}
+    .dashboard-mode .stat{position:relative;overflow:hidden}
+    .dashboard-mode .stat:after{content:"";position:absolute;right:-18px;bottom:-28px;width:72px;height:72px;border:1px solid rgba(217,119,87,.08);border-radius:50%;box-shadow:0 0 0 10px rgba(217,119,87,.018);animation:ambient-glow-drift 8s ease-in-out infinite}
+    .dashboard-mode .stat-value{position:relative;z-index:1}
+    .upload-zone{position:relative;overflow:hidden}
+    .upload-zone:after{content:"";position:absolute;left:8%;right:8%;height:1px;top:-12%;background:linear-gradient(90deg,transparent,rgba(217,119,87,.72),transparent);box-shadow:0 0 12px rgba(217,119,87,.26);pointer-events:none}
+    .upload-zone:hover:after,.upload-zone.drag:after{animation:sift-document-scan 1.8s ease-in-out infinite}
+    .upload-icon{animation:sift-extract-pulse 3.2s ease-in-out infinite}
+    .file-item{position:relative;overflow:hidden}
+    .file-item:after{content:"";position:absolute;inset:0 100% 0 0;background:linear-gradient(90deg,transparent,rgba(217,119,87,.06),transparent);pointer-events:none}
+    .file-item:first-child:after{animation:sift-nav-trace 3.4s ease-in-out infinite}
+    .evidence-item{position:relative;overflow:hidden}
+    .evidence-item:before{content:"";position:absolute;left:-8px;top:15%;width:3px;height:70%;border-radius:20px;background:linear-gradient(180deg,#d97757,#b6c3aa);animation:sift-field-wave 2.8s ease-in-out infinite}
+    .evidence-item strong:after{content:"";display:inline-block;width:5px;height:5px;margin-left:7px;border-radius:50%;background:#88a878;vertical-align:1px;animation:sift-node-trace 2.2s ease-in-out infinite}
+    .profile-item{position:relative;overflow:hidden}
+    .profile-item:after{content:"";position:absolute;right:-30px;top:-30px;width:60px;height:60px;border:1px solid rgba(217,119,87,.08);border-radius:50%;animation:ai-orbital-spin 12s linear infinite}
+    .question-card{position:relative;overflow:hidden}
+    .question-card:after{content:"";position:absolute;left:-12%;top:0;width:8%;height:100%;background:linear-gradient(90deg,transparent,rgba(217,119,87,.055),transparent);transform:skewX(-12deg);pointer-events:none}
+    .question-card:focus-within:after{animation:ai-ribbon 2.2s ease-in-out infinite}
+    .confidence{transition:.2s}.question-card:focus-within .confidence{box-shadow:0 0 0 4px rgba(217,119,87,.04)}
     .dashboard-mode .main{width:min(1160px,calc(100% - 48px));max-width:1160px;margin:0 auto;padding:27px 0 56px}
     .dashboard-mode .hero{position:relative;background:linear-gradient(112deg,#fffdfa,#f2efe7);color:#262724;border:1px solid #e8e5dc;border-radius:17px;box-shadow:0 16px 42px rgba(58,48,38,.06)}
     .dashboard-mode .hero:after{border-color:rgba(185,147,123,.2);box-shadow:0 0 0 26px rgba(185,147,123,.035),0 0 0 52px rgba(185,147,123,.02)}
@@ -166,15 +272,114 @@
     .fill-progress.show .fill-progress-flow i{animation:fs-pulse 1.5s ease-in-out infinite}.fill-progress.show .fill-progress-flow i:nth-child(2){animation-delay:.12s}.fill-progress.show .fill-progress-flow i:nth-child(3){animation-delay:.24s}.fill-progress.show .fill-progress-flow i:nth-child(4){animation-delay:.36s}.fill-progress.show .fill-progress-flow i:nth-child(5){animation-delay:.48s}
     .fill-progress.done{border-color:#dfe8d8;background:#f7faf4}.fill-progress.done .fill-progress-head span{color:#557c3c}.fill-progress.done .fill-progress-flow i{background:#88a878}
     .fill-progress.error{border-color:#f0d7d1;background:#fff8f6}.fill-progress.error .fill-progress-head span{color:#a54842}
+    @keyframes ai-scan-line{0%{top:7%;opacity:0}12%{opacity:1}88%{opacity:1}100%{top:92%;opacity:0}}
+    @keyframes ai-match-pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,119,87,.12);border-color:#eeede6}50%{box-shadow:0 0 0 5px rgba(217,119,87,.05);border-color:#d9b5a5}}
+    @keyframes ai-cursor{0%,12%{transform:translate(-18px,-12px);opacity:0}22%{opacity:1}50%{transform:translate(164px,20px)}72%{transform:translate(52px,56px)}100%{transform:translate(-18px,-12px);opacity:0}}
+    @keyframes ai-type{0%,18%{width:0}68%,82%{width:74%}100%{width:74%;border-right-color:transparent}}
+    @keyframes ai-orbital-spin{to{transform:rotate(360deg)}}
+    @keyframes ai-ribbon{0%{transform:translateX(-130%) skewX(-12deg)}55%,100%{transform:translateX(420%) skewX(-12deg)}}
+    @keyframes ai-stage{0%,100%{opacity:.28;transform:scale(.86)}36%,64%{opacity:1;transform:scale(1)}}
+    @keyframes ai-progress-flow{0%{background-position:180% 0}100%{background-position:-180% 0}}
+    @keyframes ai-status-pulse{0%,100%{box-shadow:0 0 0 0 rgba(128,169,95,.16)}50%{box-shadow:0 0 0 5px rgba(128,169,95,0)}}
+    @keyframes sift-document-scan{0%{top:-12%;opacity:0}12%{opacity:.9}88%{opacity:.9}100%{top:112%;opacity:0}}
+    @keyframes sift-extract-pulse{0%,100%{transform:scale(.96);border-color:#e8e5dc;box-shadow:0 0 0 0 rgba(217,119,87,.08)}50%{transform:scale(1);border-color:#d7b29f;box-shadow:0 8px 22px rgba(217,119,87,.07)}}
+    @keyframes sift-evidence-link{0%{stroke-dashoffset:24;opacity:.25}50%{opacity:1}100%{stroke-dashoffset:-24;opacity:.25}}
+    @keyframes sift-node-trace{0%,100%{transform:scale(.76);opacity:.35}45%,55%{transform:scale(1.15);opacity:1}}
+    @keyframes sift-field-wave{0%{opacity:.45;transform:translateX(-5px)}50%{opacity:1;transform:translateX(5px)}100%{opacity:.45;transform:translateX(-5px)}}
+    @keyframes sift-batch-flow{0%{background-position:180% 0}100%{background-position:-180% 0}}
+    @keyframes sift-protected-ring{0%,100%{box-shadow:0 0 0 0 rgba(217,119,87,.12)}50%{box-shadow:0 0 0 7px rgba(217,119,87,0)}}
+    @keyframes sift-ready-check{0%,100%{transform:scale(.92) rotate(-3deg)}50%{transform:scale(1.08) rotate(3deg)}}
+    @keyframes sift-nav-trace{0%{transform:translateX(-130%);opacity:0}35%{opacity:.8}100%{transform:translateX(330%);opacity:0}}
+    @keyframes sl-headline-enter{0%{opacity:0;transform:translateY(34px);filter:blur(8px)}100%{opacity:1;transform:none;filter:blur(0)}}
+    @keyframes sl-copy-enter{0%{opacity:0;transform:translateY(18px)}100%{opacity:1;transform:none}}
+    @keyframes sl-coral-shimmer{0%,22%{background-position:130% 0}58%,100%{background-position:-130% 0}}
+    @keyframes sl-kicker-enter{0%{opacity:0;transform:translateX(-12px) scale(.96)}100%{opacity:1;transform:none}}
+    @keyframes sl-kicker-dot{0%,100%{box-shadow:0 0 0 4px rgba(217,119,87,.11)}50%{box-shadow:0 0 0 8px rgba(217,119,87,.03)}}
+    @keyframes sl-button-arrow{0%,100%{transform:translate(0,0)}50%{transform:translate(4px,-3px)}}
+    @keyframes sl-proof-sweep{0%{transform:translateX(-90px);opacity:0}20%{opacity:1}70%{opacity:1}100%{transform:translateX(420px);opacity:0}}
+    @keyframes sl-demo-sequence{0%,18%{opacity:.38;transform:scale(.94)}28%,42%{opacity:1;transform:scale(1)}43%,68%{opacity:.62}72%,88%{opacity:1}100%{opacity:.38}}
+    @keyframes sl-demo-route{0%{stroke-dashoffset:40;opacity:.18}35%{opacity:1}70%,100%{stroke-dashoffset:0;opacity:.72}}
+    @keyframes sl-demo-value{0%,18%{width:0%;opacity:.2}38%,82%{width:78%;opacity:1}100%{width:78%;opacity:.7}}
+    @keyframes sl-demo-cursor-click{0%,12%{transform:translate(-30px,-26px) scale(1);opacity:0}18%{opacity:1}36%{transform:translate(42px,16px) scale(1)}42%{transform:translate(42px,16px) scale(.82)}48%{transform:translate(42px,16px) scale(1)}72%{transform:translate(136px,58px) scale(1)}82%{transform:translate(136px,58px) scale(.82)}88%{transform:translate(136px,58px) scale(1)}100%{transform:translate(-30px,-26px) scale(1);opacity:0}}
+    .land-demo{position:relative;overflow:hidden}
+    .land-nav .land-logo{position:relative;overflow:hidden}
+    .land-nav .land-logo:after{content:"";position:absolute;left:-38%;top:-55%;width:30%;height:210%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:rotate(18deg);animation:ai-ribbon 5.2s ease-in-out infinite}
+    .land-kicker i{animation:sift-node-trace 2.1s ease-in-out infinite}
+    .land-card{isolation:isolate}
+    .land-card:after{content:"";position:absolute;right:-55px;bottom:-55px;width:110px;height:110px;border:1px solid rgba(217,119,87,.07);border-radius:50%;box-shadow:0 0 0 16px rgba(217,119,87,.018);animation:ambient-glow-drift 11s ease-in-out infinite;pointer-events:none}
+    .land-card-icon{animation:sift-extract-pulse 4s ease-in-out infinite}
+    .land-flow-item:before{animation:sift-ready-check 3.2s ease-in-out infinite}
+    .land-boundary li:before{animation:sift-node-trace 2.6s ease-in-out infinite}
+    .land-boundary li:nth-child(2n):before{animation-delay:-1.1s}
+    .land-price-card.featured{overflow:hidden}
+    .land-price-card.featured:after{content:"";position:absolute;left:-25%;top:-45%;width:26%;height:190%;background:linear-gradient(90deg,transparent,rgba(217,119,87,.075),transparent);transform:skewX(-12deg);animation:ai-ribbon 5.8s ease-in-out infinite;pointer-events:none}
+    .land-faq details{position:relative;overflow:hidden}
+    .land-faq details[open]:before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:linear-gradient(180deg,#d97757,#a6b39a);animation:sift-field-wave 2.6s ease-in-out infinite}
+    .land-demo:before{content:"";position:absolute;z-index:4;left:-5%;right:-5%;height:1px;top:8%;background:linear-gradient(90deg,transparent,rgba(217,119,87,.7),transparent);box-shadow:0 0 14px rgba(217,119,87,.28);animation:ai-scan-line 4.8s ease-in-out infinite;pointer-events:none}
+    .land-demo .demo-field{position:relative;animation:land-field-in .6s ease both,ai-match-pulse 3.8s ease-in-out 1.2s infinite}
+    .land-demo .demo-field:nth-of-type(4){animation-delay:.62s,1.9s}
+    .demo-process{display:grid;grid-template-columns:1fr 28px 1fr 28px 1fr;align-items:center;gap:6px;margin:13px 0 4px}
+    .demo-process span{display:flex;align-items:center;gap:5px;padding:6px 7px;border:1px solid #eceae3;border-radius:30px;background:#fafaf7;color:#999b92;font-size:8px;font-weight:800;justify-content:center;animation:sl-demo-sequence 6s ease-in-out infinite}
+    .demo-process span b{font-weight:800}.demo-process span:nth-of-type(2){animation-delay:1.7s}.demo-process span:nth-of-type(3){animation-delay:3.4s}
+    .demo-process i{height:1px;background:linear-gradient(90deg,#d97757 40%,#dedacf 40%);background-size:200% 100%;animation:sl-demo-route 2.8s ease-in-out infinite}
+    .demo-value-field{overflow:hidden}.demo-value-field:before{content:"";position:absolute;left:0;bottom:0;height:2px;width:78%;background:linear-gradient(90deg,#d97757,#e7b59f);border-radius:20px;animation:sl-demo-value 5.6s ease-in-out infinite}
+    .demo-typed-text{display:inline-block;white-space:nowrap;overflow:hidden;max-width:0;border-right:1px solid #a65d43;animation:demo-typing 5.6s steps(20,end) 1.1s infinite}
+    @keyframes demo-typing{0%,12%{max-width:0}42%,82%{max-width:210px}100%{max-width:210px}}
+    .demo-ai-cursor{animation:sl-demo-cursor-click 5.6s ease-in-out infinite}
+    .demo-status i{animation:sl-kicker-dot 2.2s ease-in-out infinite}
+    .demo-ai-cursor{position:absolute;z-index:6;right:72px;bottom:62px;width:12px;height:16px;border-left:8px solid #9e7259;border-top:5px solid transparent;border-bottom:8px solid transparent;filter:drop-shadow(0 3px 4px rgba(62,48,38,.18));transform:rotate(-18deg);animation:ai-cursor 5.6s ease-in-out infinite;pointer-events:none}
+    .demo-typed-answer{display:block;width:74%;height:3px;border-right:2px solid #a65d43;margin-top:7px;background:#d97757;border-radius:20px;animation:ai-type 5.6s steps(24,end) infinite}
+    .demo-status i{box-shadow:0 0 0 0 rgba(138,163,120,.35);animation:fs-pulse 2.2s ease-in-out infinite}
+    .brand-mark,.demo-status,.fill-progress-head,.button-primary{position:relative}
+    .fill-progress.show:after{content:"";position:absolute;left:-30%;top:0;width:26%;height:100%;background:linear-gradient(90deg,transparent,rgba(217,119,87,.09),transparent);animation:ai-ribbon 2.4s ease-in-out infinite;pointer-events:none}
+    .fill-progress.show .fill-progress-flow i{animation:ai-stage 1.35s ease-in-out infinite}
+    .fill-progress.show.done:after{animation:none;display:none}
+    .fill-progress.done .fill-progress-track i{box-shadow:0 0 10px rgba(136,168,120,.38)}
+    .fill-progress.show .fill-progress-head strong:before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border:1.5px solid #d97757;border-top-color:transparent;border-radius:50%;vertical-align:1px;animation:ai-orbital-spin .85s linear infinite}
+    .fill-progress.done .fill-progress-head strong:before{border:0;width:7px;height:7px;background:#88a878;animation:none}
+    .fill-progress.error .fill-progress-head strong:before{border:0;width:7px;height:7px;border-radius:2px;background:#b65a50;animation:none}
+    .question-card:focus-within{border-color:#ccb1a2;box-shadow:0 8px 24px rgba(217,119,87,.07)}
+    .answer-input:focus{animation:ai-match-pulse 1.8s ease-in-out infinite}
+    .background-task-status.show:before{animation:ai-status-pulse 1.8s ease-in-out infinite}
+    .background-task-progress i{background:linear-gradient(90deg,#88ae68 0%,#b5c99f 38%,#88ae68 62%,#769b56 100%);background-size:220% 100%;animation:ai-progress-flow 1.8s linear infinite}
     .batch-card{margin:22px 0}.batch-input-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.batch-input-grid label{display:grid;gap:6px;color:#68776c;font-size:10px;font-weight:700}.batch-input-grid .wide{grid-column:1/-1}.batch-csv-text{min-height:110px;resize:vertical;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}.batch-source-note{font-size:10px;line-height:1.55;color:var(--muted);margin:10px 0}.batch-preview-scroll{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}.batch-preview-table{border-collapse:collapse;width:100%;font-size:10px}.batch-preview-table th,.batch-preview-table td{padding:8px 10px;border-bottom:1px solid #eceee8;text-align:left;vertical-align:top;max-width:260px;overflow-wrap:anywhere}.batch-preview-table th{position:sticky;top:0;background:#f4f6f1;color:#566257}.batch-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}.batch-history{display:grid;gap:8px;margin-top:12px}.batch-history-item{padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fbfcfa}.batch-history-item strong{display:block;font-size:11px}.batch-history-item small{display:block;color:var(--muted);font-size:9px;margin-top:4px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .profile-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.profile-fields label{display:grid;gap:6px;color:#68776c;font-size:10px;font-weight:700}.profile-fields .profile-wide{grid-column:1/-1}.profile-field{width:100%;border:1px solid #dfe7df;border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink);font:12px 'DM Sans',sans-serif;resize:vertical}.profile-field:focus{outline:2px solid rgba(128,170,98,.32);border-color:#80aa62}.profile-updated{margin-top:5px;color:var(--muted);font-size:9px}.advanced-profile{margin-top:15px;border-top:1px solid var(--line);padding-top:12px}.advanced-profile summary{cursor:pointer;font-size:11px;font-weight:800}.advanced-profile p{color:var(--muted);font-size:10px;line-height:1.5}.advanced-profile .profile-editor{min-height:260px}.evidence-conflict{margin:0 0 10px;padding:10px 12px;border:1px solid #f0dfc8;border-radius:9px;background:#fff9ef;color:#805c27;font-size:10px;line-height:1.5}
     .compatibility-summary{margin-top:7px;color:#77786f;font-size:10px;line-height:1.5}.workflow-save-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px;padding:15px;border:1px solid var(--line);border-radius:12px;background:#fbfcfa}.workflow-save-form label{display:grid;gap:6px;color:#68776c;font-size:10px;font-weight:700}.workflow-save-form p{grid-column:1/-1;margin:0;color:var(--muted);font-size:10px;line-height:1.5}.workflow-save-form .workflow-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.saved-workflow-panel{margin-bottom:20px}.saved-workflow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.saved-workflow-card{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;min-width:0}.saved-workflow-card h3{margin:0;font:800 13px Manrope}.saved-workflow-card p{margin:6px 0;color:var(--muted);font-size:10px;line-height:1.5;overflow-wrap:anywhere}.saved-workflow-card .workflow-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.workflow-category{font-size:9px;color:#8a654f;font-weight:800;text-transform:uppercase;letter-spacing:.8px}.privacy-controls-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.privacy-action{margin-top:15px}.danger-zone{border-color:#ecd2cd}.danger-zone .card-title{color:#934c45}
     .sample-backdrop{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(22,28,23,.68)}.sample-backdrop.show{display:flex}.sample-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 25px 90px rgba(0,0,0,.24)}.sample-dialog h2{margin:0 0 8px;font:800 22px Manrope}.sample-dialog>p{max-width:620px;color:var(--muted);font-size:12px;line-height:1.6}.sample-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:10px;margin:20px 0}.sample-flow article{min-height:110px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbfcfa}.sample-flow article span,.sample-flow article small{display:block;color:var(--muted);font-size:10px;line-height:1.5}.sample-flow article strong{display:block;margin:10px 0 4px;font:800 12px Manrope}.sample-flow>div{color:#b2765d}.sample-actions{display:flex;gap:8px;flex-wrap:wrap}
-    @media(prefers-reduced-motion:reduce){.fill-progress.show .fill-progress-flow i{animation:none}}
+    @media(prefers-reduced-motion:reduce){
+      .land-demo:before,.land-demo .demo-field,.demo-ai-cursor,.demo-typed-answer,.demo-status i,
+      .fill-progress.show:after,.fill-progress.show .fill-progress-flow i,.fill-progress.show .fill-progress-head strong:before,
+      .background-task-status.show:before,.background-task-progress i,
+      .answer-input:focus,.upload-zone:after,.upload-icon,.file-item:after,.evidence-item:before,
+      .evidence-item strong:after,.profile-item:after,.question-card:after,.intelligence-grid>.card:before,
+      .intelligence-metric:after,.protected-field-panel:before,.protected-field-panel .option-pill:before,
+      .batch-preview-table tbody tr,.batch-history-item:after,.land-nav .land-logo:after,.land-kicker i,
+      .land-card:after,.land-card-icon,.land-flow-item:before,.land-boundary li:before,
+      .land-price-card.featured:after,.land-faq details[open]:before,
+      .land-kicker,.land-copy h1,.land-copy h1 em,.land-copy>p,.land-copy>p.motion-line span,
+      .land-actions,.land-actions .land-cta:first-child:after,.land-actions .land-cta span,.land-proof:after,
+      .demo-process span,.demo-process i,.demo-value-field:before,.demo-typed-text,.demo-ai-cursor,
+      .demo-status i{animation:none!important}
+      .land-copy>p.motion-line span{opacity:1;transform:none}
+      .demo-typed-text{max-width:none;border-right:0}
+      .land-demo:before{display:none}.demo-typed-answer{width:74%;border-right:0}
+    }
     @media(max-width:780px){.batch-input-grid{grid-template-columns:1fr}.batch-input-grid .wide{grid-column:auto}.batch-preview-scroll{max-height:300px}.profile-fields,.saved-workflow-grid,.privacy-controls-grid,.workflow-save-form{grid-template-columns:1fr}.profile-fields .profile-wide,.workflow-save-form p,.workflow-save-form .workflow-actions{grid-column:auto}.sample-flow{grid-template-columns:1fr}.sample-flow>div{text-align:center;transform:rotate(90deg)}}
     @media(max-width:900px){.dashboard-mode .sidebar{gap:12px;padding-left:22px;padding-right:22px}.dashboard-mode .nav button{padding:9px 10px}}
     @media(max-width:780px){.dashboard-mode .sidebar{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:9px 16px;position:sticky}.dashboard-mode .sidebar>div:nth-child(2){grid-column:1/-1;grid-row:2}.dashboard-mode .nav{justify-content:flex-start}.dashboard-mode .sidebar-bottom{grid-column:2;grid-row:1}.dashboard-mode .account{padding:0}.dashboard-mode .account>div:last-child{display:none}.dashboard-mode .main{width:calc(100% - 32px);padding:20px 0 38px}}
     @media(max-width:430px){.dashboard-mode .brand-name{font-size:15px}.dashboard-mode .nav{gap:1px}.dashboard-mode .nav button{padding:8px 9px;font-size:10px}.dashboard-mode .nav-icon{display:inline;width:14px}.dashboard-mode .topbar{margin-bottom:14px}.dashboard-mode .hero{padding:20px}.auth-modal{padding:24px 20px}}
+    .ceo-mode,.ceo-mode body{min-height:100vh;background:#171914;color:#edf0e8}
+    .ceo-login{display:none}
+    .ceo-mode .landing,.ceo-mode .app-shell{display:none!important}
+    .ceo-console{display:none;min-height:100vh;background:radial-gradient(circle at 80% 10%,rgba(217,119,87,.11),transparent 24%),linear-gradient(145deg,#171914,#20231d);color:#edf0e8}
+    .ceo-mode .ceo-console{display:grid;grid-template-columns:230px minmax(0,1fr)}
+    .ceo-sidebar{position:sticky;top:0;height:100vh;padding:22px 14px;border-right:1px solid #30342b;background:rgba(23,25,20,.94);display:flex;flex-direction:column}
+    .ceo-brand{display:flex;align-items:center;gap:10px;padding:4px 8px 22px;border-bottom:1px solid #30342b}.ceo-brand-mark{width:38px;height:38px;border-radius:12px;background:#d97757;display:grid;place-items:center;font:800 16px Manrope;color:#171914}.ceo-brand strong{font:800 15px Manrope}.ceo-brand small{display:block;color:#92998a;font-size:9px;margin-top:2px}
+    .ceo-nav{display:grid;gap:5px;margin-top:18px}.ceo-nav button{border:0;border-radius:9px;background:transparent;color:#adb3a5;text-align:left;padding:11px 12px;font-size:11px;font-weight:700}.ceo-nav button.active,.ceo-nav button:hover{background:#30342b;color:#fff}.ceo-nav button.active{box-shadow:inset 3px 0 #d97757}
+    .ceo-footer{margin-top:auto;border-top:1px solid #30342b;padding-top:14px}.ceo-founder{font-size:10px;color:#aeb4a5}.ceo-founder strong{display:block;color:#fff;margin-bottom:3px}.ceo-footer button{margin-top:10px;width:100%}
+    .ceo-main{min-width:0;padding:26px 30px 44px}.ceo-topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.ceo-topbar h1{font:800 24px Manrope;margin:0}.ceo-topbar p{color:#9da493;font-size:10px;margin:5px 0 0}.ceo-live{display:flex;align-items:center;gap:7px;color:#b3baa9;font-size:10px}.ceo-live i{width:7px;height:7px;border-radius:50%;background:#88a878;box-shadow:0 0 0 5px rgba(136,168,120,.08);animation:sift-node-trace 2s ease-in-out infinite}
+    .ceo-view{display:none}.ceo-view.active{display:block}.ceo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ceo-card{position:relative;overflow:hidden;border:1px solid #34382f;border-radius:14px;background:rgba(40,44,36,.78);padding:17px}.ceo-card:after{content:"";position:absolute;right:-30px;bottom:-45px;width:90px;height:90px;border:1px solid rgba(217,119,87,.09);border-radius:50%;animation:ambient-glow-drift 10s ease-in-out infinite}.ceo-card small{color:#9da493;font-size:9px;text-transform:uppercase;letter-spacing:.8px}.ceo-card strong{display:block;font:800 26px Manrope;margin-top:8px}.ceo-card p{color:#b0b6a7;font-size:9px;margin:6px 0 0}.ceo-panels{display:grid;grid-template-columns:1.25fr .75fr;gap:12px;margin-top:12px}.ceo-panel{border:1px solid #34382f;border-radius:14px;background:rgba(40,44,36,.78);padding:16px;min-width:0}.ceo-panel h2{font:800 13px Manrope;margin:0 0 12px}.ceo-toolbar{display:flex;gap:8px;margin-bottom:12px}.ceo-toolbar input,.ceo-toolbar select{min-width:0;border:1px solid #414638;border-radius:8px;background:#252820;color:#edf0e8;padding:9px 10px;font-size:10px}.ceo-toolbar input{flex:1}.ceo-table-wrap{overflow:auto}.ceo-table{width:100%;border-collapse:collapse;font-size:10px}.ceo-table th,.ceo-table td{padding:9px 8px;border-bottom:1px solid #34382f;text-align:left;white-space:nowrap}.ceo-table th{color:#9da493;font-size:9px;text-transform:uppercase}.ceo-table button{border:1px solid #4a5041;border-radius:7px;background:#30342b;color:#edf0e8;padding:6px 8px;font-size:9px}.ceo-table button.danger{border-color:#744940;color:#efb0a2}.ceo-feed{display:grid;gap:7px;max-height:360px;overflow:auto}.ceo-feed-item{border-left:2px solid #6f8063;padding:8px 10px;background:#252820;border-radius:7px}.ceo-feed-item.warning{border-left-color:#d97757}.ceo-feed-item strong{display:block;font-size:10px}.ceo-feed-item small{display:block;color:#9da493;margin-top:4px;font-size:9px}.ceo-login{min-height:100vh;display:grid;place-items:center;padding:20px}.ceo-login-card{width:min(390px,100%);border:1px solid #34382f;border-radius:16px;background:#23271f;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.25)}.ceo-login-card h1{font:800 21px Manrope;margin:0 0 6px}.ceo-login-card p{color:#a3aa9a;font-size:10px;margin:0 0 16px}.ceo-login-card label{display:grid;gap:6px;color:#adb3a5;font-size:9px;font-weight:700;margin-top:10px}    .ceo-login-card input{border:1px solid #414638;border-radius:8px;background:#1b1e18;color:#edf0e8;padding:11px}.ceo-login-card button{width:100%;margin-top:14px}.ceo-notice{min-height:18px;margin-top:10px;color:#eab39e;font-size:9px}
+    @media(max-width:900px){.ceo-mode .ceo-console{grid-template-columns:1fr}.ceo-sidebar{position:relative;height:auto}.ceo-nav{grid-template-columns:repeat(4,minmax(110px,1fr));overflow:auto}.ceo-footer{display:none}.ceo-main{padding:20px 16px}.ceo-grid{grid-template-columns:repeat(2,1fr)}.ceo-panels{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -194,15 +399,18 @@
         <div class="land-copy">
           <div class="land-kicker"><i></i> Your information, in motion</div>
           <h1 id="land-title">Forms, filled with the facts <em>you trust.</em></h1>
-          <p>Bring together details from your documents, review evidence-backed suggestions, and fill supported forms with care. You stay in control from first field to final submit.</p>
+          <p class="motion-line"><span>Bring together details from your documents,</span><span>review evidence-backed suggestions,</span><span>and fill supported forms with care. You stay in control.</span></p>
           <div class="land-actions"><a class="land-cta" href="/app?auth=register">Create your free workspace <span aria-hidden="true">↗</span></a><a class="land-cta secondary" href="#how-it-works">See how it works <span aria-hidden="true">↓</span></a></div>
           <div class="land-proof"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 16 5v4.6c0 3.8-2.6 6.4-6 7.9-3.4-1.5-6-4.1-6-7.9V5l6-2.5Z" stroke="currentColor" stroke-width="1.4"/><path d="m7.2 9.8 1.8 1.8 3.8-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Evidence first. Human review always.</div>
         </div>
         <div class="land-demo" aria-label="Illustrative answer review, not a live form">
           <div class="demo-top"><div class="demo-heading">A clearer way to complete forms<small>Illustrative answer review</small></div><div class="demo-status"><i></i> Review mode</div></div>
+          <div class="demo-process" aria-hidden="true"><span class="active">1 <b>Source</b></span><i></i><span>2 <b>Match</b></span><i></i><span>3 <b>Review</b></span></div>
           <div class="demo-step"><span class="demo-step-num">01</span><span><strong>Suggested answers</strong><small>Matched to source information</small></span></div>
           <div class="demo-field"><span class="demo-label"><small>Form asks</small><strong>Contact email</strong></span><span class="demo-match">Evidence found</span></div>
-          <div class="demo-field"><span class="demo-label"><small>Suggested value</small><strong>Review before filling</strong></span><span class="demo-match review">Your approval</span></div>
+          <div class="demo-field demo-value-field"><span class="demo-label"><small>Suggested value</small><strong><span class="demo-typed-text">jordan@example.com</span></strong></span><span class="demo-match review">Your approval</span></div>
+          <i class="demo-ai-cursor" aria-hidden="true"></i>
+          <span class="demo-typed-answer" aria-hidden="true"></span>
           <div class="demo-source"><b>↳</b><span>Each suggestion can show its source and confidence.</span></div>
           <div class="demo-footer"><span>Nothing is submitted automatically.</span><button class="demo-fill" type="button" disabled>Review answers</button></div>
         </div>
@@ -239,7 +447,7 @@
       <div class="land-section-heading reveal"><span class="land-kicker"><i></i> Honest boundaries</span><h2>Helpful automation, without pretending every site is the same.</h2><p>Forms vary. SiftLine supports standard public form controls and makes unsupported cases clear rather than trying to work around site protections.</p></div>
       <div class="land-boundaries">
         <article class="land-boundary reveal"><h3><i>✓</i> Designed to work with</h3><ul><li>Public HTTPS forms and common, visible HTML input controls.</li><li>Google Forms question types supported by the current adapter.</li><li>Text, date, select, radio, and checkbox fields when they are accessible.</li><li>Standard multi-page form flows where conventional navigation is detected.</li></ul></article>
-        <article class="land-boundary manual reveal"><h3><i>↗</i> Manual completion may be needed</h3><ul><li>Sign-in-only pages, CAPTCHA, MFA, and bot-protected destinations.</li><li>Payment, signature, consent, file-upload, or custom widget controls.</li><li>Non-standard markup, inaccessible fields, and sites that block automation.</li><li>Google Docs are documents, not form controls; upload a supported export as source data instead.</li><li>Any answer that lacks reliable supporting information.</li></ul></article>
+        <article class="land-boundary manual reveal"><h3><i>↗</i> Protected fields require a human</h3><ul><li>Sign-in-only pages, CAPTCHA, MFA, and bot-protected destinations.</li><li>Payment, signature, consent, file-upload, and verification fields.</li><li>Accessible custom widgets can be detected through textbox, combobox, radio, checkbox, switch, and contenteditable roles.</li><li>Google Docs are documents, not form controls; upload a supported export as source data instead.</li><li>Answers without reliable supporting information remain unanswered for your review.</li></ul></article>
       </div>
       <div class="land-privacy reveal" style="margin-top:14px"><div><h2>Private information deserves a careful workflow.</h2><p>Uploads are held temporarily by the deployment while processing; SiftLine attempts to remove them when the task finishes. Saved profile values and evidence remain until you edit or delete them. If AI is configured, extracted text and form questions are sent to that provider; review its data terms. This deployment uses SQLite and does not provide application-level database encryption.</p></div><a class="land-cta" href="/app?auth=register">Explore SiftLine <span aria-hidden="true">↗</span></a></div>
     </div>
@@ -251,6 +459,7 @@
         <article class="land-price-card reveal"><h3>Free</h3><div class="land-price">UGX 0 <small>/ month</small></div><p class="land-price-copy">Try the core workflow with a personal data vault.</p><ul><li><span id="land-free-runs">5</span> form runs each month</li><li><span id="land-free-docs">10</span> document uploads each month</li><li>Evidence-backed profile matching</li></ul><a class="land-cta secondary" href="/app?auth=register">Create free account <span aria-hidden="true">↗</span></a></article>
         <article class="land-price-card featured reveal"><h3>Pro</h3><div class="land-price" id="land-pro-price">Loading price…</div><p class="land-price-copy">Higher monthly capacity for frequent form workflows.</p><ul><li><span id="land-pro-runs">200</span> form runs each month</li><li><span id="land-pro-docs">100</span> document uploads each month</li><li>Current Free plan features</li></ul><button class="land-cta" id="land-pro-cta" type="button" disabled>Paid checkout unavailable</button><p class="land-price-note" id="land-payment-note">Checking deployment billing configuration…</p></article>
         <article class="land-price-card reveal"><h3>Business</h3><div class="land-price">Custom</div><p class="land-price-copy">A higher-volume plan is listed in the product; team features and sales onboarding are not enabled here.</p><ul><li><span id="land-business-runs">1,000</span> form runs monthly limit</li><li><span id="land-business-docs">500</span> document uploads monthly limit</li><li>No multi-seat workspace yet</li></ul><button class="land-cta secondary" type="button" disabled>Business onboarding unavailable</button><p class="land-price-note">Contact workflow is not configured in this deployment.</p></article>
+        <article class="land-price-card reveal"><h3>Enterprise</h3><div class="land-price">Custom</div><p class="land-price-copy">Dedicated controls for organizations with governance and operational requirements.</p><ul><li>SSO and custom roles</li><li>Retention and residency controls</li><li>Managed migration and support</li><li>Enterprise approval policies</li></ul><button class="land-cta secondary" type="button" disabled>Enterprise sales unavailable</button><p class="land-price-note">Configure a sales and contract workflow before offering this plan.</p></article>
       </div>
     </div>
   </section>
@@ -258,7 +467,7 @@
     <div class="land-wrap">
       <div class="land-section-heading reveal"><span class="land-kicker"><i></i> The details matter</span><h2>Questions, answered plainly.</h2></div>
       <div class="land-faq">
-        <details class="reveal"><summary>Does SiftLine work with every online form?</summary><p>No tool can reliably support every website. SiftLine supports eligible public forms and common visible controls; login gates, CAPTCHAs, custom widgets, and non-standard pages may need manual completion.</p></details>
+        <details class="reveal"><summary>Does SiftLine work with every online form?</summary><p>SiftLine supports eligible public forms, common native controls, and accessible custom widgets that expose standard roles. Login gates, CAPTCHAs, payment fields, verification, and inaccessible controls require human action and are never bypassed.</p></details>
         <details class="reveal"><summary>Will SiftLine submit a form for me?</summary><p>Filling a page and submitting it are separate. SiftLine requires your explicit confirmation before its supported final-submit action.</p></details>
         <details class="reveal"><summary>Does SiftLine make up missing answers?</summary><p>No. It can optionally draft some open-ended responses from saved professional profile details when an AI provider is configured, but it will not invent personal facts or motivations. You must review and edit every draft; fields without enough evidence stay unanswered.</p></details>
         <details class="reveal"><summary>Are paid plans available now?</summary><p>The app enforces its plan limits, but paid checkout requires valid payment-provider configuration. This page reflects that setup state.</p></details>
@@ -267,6 +476,57 @@
   </section>
   <footer class="land-wrap land-bottom"><span>© <span id="land-year"></span> SiftLine · Evidence, aligned.</span><span><a href="#trust">Privacy & limits</a> · <a href="/app?auth=login">Sign in</a></span></footer>
 </section>
+  <section class="ceo-console" id="ceoConsole">
+    <aside class="ceo-sidebar">
+      <div class="ceo-brand"><div class="ceo-brand-mark">CEO</div><div><strong>SiftLine Command</strong><small>Founder control console</small></div></div>
+      <nav class="ceo-nav" aria-label="CEO console navigation">
+        <button class="active" data-ceo-view="overview">Executive overview</button>
+        <button data-ceo-view="users">Users</button>
+        <button data-ceo-view="live">Live operations</button>
+        <button data-ceo-view="security">Security</button>
+        <button data-ceo-view="support">Support</button>
+        <button data-ceo-view="audit">Audit</button>
+        <button data-ceo-view="plans">Plans & entitlements</button>
+      </nav>
+      <div class="ceo-footer"><div class="ceo-founder"><strong id="ceoFounderName">Founder</strong><span id="ceoFounderRole">CEO session</span></div><button class="button button-outline" id="ceoLogoutBtn" type="button">End founder session</button></div>
+    </aside>
+    <main class="ceo-main">
+      <header class="ceo-topbar"><div><h1 id="ceoPageTitle">Executive overview</h1><p id="ceoPageSub">Real account and system metrics</p></div><div class="ceo-live"><i></i><span id="ceoLiveStatus">Connecting to live operations</span></div></header>
+      <section class="ceo-view active" id="ceo-view-overview">
+        <div class="ceo-grid">
+          <article class="ceo-card"><small>Total accounts</small><strong id="ceoTotalUsers">—</strong><p>All registered accounts</p></article>
+          <article class="ceo-card"><small>Pro accounts</small><strong id="ceoProUsers">—</strong><p>Current Pro plan records</p></article>
+          <article class="ceo-card"><small>Active background jobs</small><strong id="ceoActiveJobs">—</strong><p>Queued or processing</p></article>
+          <article class="ceo-card"><small>Recent audit events</small><strong id="ceoAuditCount">—</strong><p>Recorded console actions</p></article>
+        </div>
+        <div class="ceo-panels">
+          <article class="ceo-panel"><h2>Live operations stream</h2><div class="ceo-feed" id="ceoOverviewFeed"><div class="ceo-feed-item"><strong>Waiting for live events</strong><small>No simulated activity is shown.</small></div></div></article>
+          <article class="ceo-panel"><h2>Operational snapshot</h2><div class="ceo-feed" id="ceoOverviewSnapshot"><div class="ceo-feed-item"><strong>Loading real metrics…</strong></div></div></article>
+        </div>
+      </section>
+      <section class="ceo-view" id="ceo-view-users">
+        <article class="ceo-panel">
+          <div class="ceo-toolbar"><input id="ceoUserSearch" placeholder="Search name or email"><select id="ceoUserPlan"><option value="">All plans</option><option value="free">Free</option><option value="pro">Pro</option><option value="business">Business</option><option value="enterprise">Enterprise</option></select><button class="button button-light" id="ceoUserRefresh" type="button">Refresh</button></div>
+          <div class="ceo-table-wrap"><table class="ceo-table"><thead><tr><th>User</th><th>Plan</th><th>Status</th><th>MFA</th><th>Created</th><th>Actions</th></tr></thead><tbody id="ceoUserTable"><tr><td colspan="6">Loading accounts…</td></tr></tbody></table></div>
+        </article>
+      </section>
+      <section class="ceo-view" id="ceo-view-live">
+        <article class="ceo-panel"><h2>Live operations</h2><div class="ceo-feed" id="ceoLiveFeed"><div class="ceo-feed-item"><strong>Waiting for live events</strong><small>No simulated activity is shown.</small></div></div></article>
+      </section>
+      <section class="ceo-view" id="ceo-view-security">
+        <article class="ceo-panel"><h2>Security events</h2><div class="ceo-feed" id="ceoSecurityFeed"><div class="ceo-feed-item"><strong>Loading security events…</strong></div></div></article>
+      </section>
+      <section class="ceo-view" id="ceo-view-support">
+        <article class="ceo-panel"><h2>Support cases</h2><div class="ceo-toolbar"><input id="ceoSupportSubject" placeholder="Subject"><input id="ceoSupportDescription" placeholder="Description"><button class="button button-light" id="ceoSupportCreate" type="button">Create</button></div><div class="ceo-feed" id="ceoSupportList"></div></article>
+      </section>
+      <section class="ceo-view" id="ceo-view-audit">
+        <article class="ceo-panel"><h2>Immutable CEO audit</h2><div class="ceo-feed" id="ceoAuditFeed"><div class="ceo-feed-item"><strong>Loading audit records…</strong></div></div></article>
+      </section>
+      <section class="ceo-view" id="ceo-view-plans">
+        <article class="ceo-panel"><h2>Plans & entitlements</h2><div class="ceo-toolbar"><input id="ceoFeatureUserId" placeholder="User ID"><input id="ceoFeatureId" placeholder="Feature ID, e.g. AI_ADVANCED"><select id="ceoFeatureEnabled"><option value="true">Allow</option><option value="false">Deny</option></select><input id="ceoFeatureReason" placeholder="Required audit reason"><button class="button button-light" id="ceoFeatureApply" type="button">Apply override</button></div><div class="ceo-feed" id="ceoEntitlementFeed"><div class="ceo-feed-item"><strong>Enter a user ID and feature ID to review or change entitlement.</strong></div></div></article>
+      </section>
+    </main>
+  </section>
 <div class="app-shell">
   <aside class="sidebar">
     <div class="brand"><div class="brand-mark"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path class="sift-rail" d="M4 7h20"/><path class="sift-rail mid" d="M4 14h12"/><path class="sift-rail" d="M4 21h8"/><circle class="sift-signal" cx="21" cy="21" r="4.2"/></svg></div><div class="brand-name">Sift<span>Line</span></div></div>
@@ -274,6 +534,8 @@
       <button class="active" data-page="workspace"><span class="nav-icon">⌂</span> Overview</button>
       <button data-page="vault"><span class="nav-icon">▤</span> My data vault</button>
       <button data-page="library"><span class="nav-icon">◇</span> Form library</button>
+      <button data-page="intelligence"><span class="nav-icon">✦</span> Intelligence</button>
+      <button data-page="teams"><span class="nav-icon">◎</span> Teams & audit</button>
       <button data-page="activity"><span class="nav-icon">↗</span> Activity</button>
       <button data-page="privacy"><span class="nav-icon">◎</span> Privacy & data</button>
       <button data-page="plans"><span class="nav-icon">◇</span> Plans & billing</button>
@@ -318,9 +580,9 @@
           <div class="eyebrow" style="margin-top:2px">Public web forms</div>
           <input class="url-input" id="formUrl" type="url" placeholder="https://example.com/application-form" autocomplete="url">
           <div class="scan-row"><button class="button button-primary" id="scanBtn">Scan and prepare answers ↗</button><button class="button button-outline" id="clearFormBtn">Clear</button></div>
-          <div class="hint-line">Google Forms has a dedicated adapter. Other public services—including Microsoft Forms, Jotform, Typeform, SurveyMonkey, Qualtrics, Zoho Forms, Formstack, Cognito Forms, forms.app, Tally, Fillout, Paperform, Airtable, HubSpot and Salesforce—are handled only by the generic adapter when they expose supported controls. Google Docs are document sources, not form destinations.</div>
+          <div class="hint-line">Google Forms has a dedicated adapter. Other public services—including Microsoft Forms, Jotform, Typeform, SurveyMonkey, Qualtrics, Zoho Forms, Formstack, Cognito Forms, forms.app, Tally, Fillout, Paperform, Airtable, HubSpot and Salesforce—are handled by the generic adapter. It supports native controls and accessible custom textbox, combobox, radio, checkbox, switch, and contenteditable roles. Google Docs are document sources, not form destinations.</div>
           <div class="notice" id="workspaceNotice"></div>
-          <div class="privacy-note"><span>✓</span><div>Supports web forms and many public websites using standard HTML form fields. Login-protected pages, CAPTCHA, payment fields and custom widgets may need manual handling. Submission always requires your confirmation.</div></div>
+          <div class="privacy-note"><span>✓</span><div>Supports public web forms using native fields and accessible custom widget roles. Protected sign-in, CAPTCHA, payment, verification, consent and file-upload fields stop for human action. Submission always requires your confirmation.</div></div>
         </article>
       </div>
       <article class="card card-pad batch-card">
@@ -351,6 +613,12 @@
         <div class="review-top"><div><div class="review-title" id="reviewTitle">web form</div><div class="review-status" id="reviewStatus">Page 1 · Review answers below</div><div class="compatibility-summary" id="compatibilitySummary" role="status"></div></div><div class="review-actions"><button class="button button-outline" id="saveWorkflowBtn" type="button">Save workflow</button><button class="button button-outline" id="closeJobBtn">Close form</button></div></div>
         <div class="workflow-save-form hidden" id="workflowSaveForm"><label for="workflowName">Workflow name<input class="url-input" id="workflowName" maxlength="80" placeholder="e.g. Monthly recovery report"></label><label for="workflowCategory">Category<select class="url-input" id="workflowCategory"><option>Personal</option><option>Applications</option><option>Business</option><option>Education</option><option>Other</option></select></label><div class="workflow-actions"><button class="button button-primary" id="saveWorkflowConfirmBtn" type="button">Save private workflow</button><button class="button button-outline" id="cancelWorkflowSaveBtn" type="button">Cancel</button></div><p>Only the name, category, form link and first-page question fingerprint are saved. Answers are never saved in a workflow.</p></div>
         <div class="notice" id="reviewNotice"></div>
+        <section class="protected-field-panel hidden" id="protectedFieldPanel" aria-labelledby="protectedFieldTitle">
+          <div class="card-head"><div><div class="card-title" id="protectedFieldTitle">Protected fields need your authorization</div><div class="card-sub">These fields are not filled automatically. Authorization permits a user handoff and safe continuation; CAPTCHA, account secrets, payment details, signatures, consent, files, and verification codes still require direct action.</div></div></div>
+          <div class="option-list" id="protectedFieldOptions"></div>
+          <label class="option-pill"><input type="checkbox" id="protectedConfirmCheck"> I am authorized to complete these protected fields and have reviewed the form.</label>
+          <div class="scan-row"><button class="button button-primary" id="authorizeProtectedBtn" type="button">Authorize selected fields</button><button class="button button-outline" id="protectedDoneBtn" type="button">I completed them — continue</button></div>
+        </section>
         <div class="fill-progress" id="fillProgressPanel" role="status" aria-live="polite">
           <div class="fill-progress-head"><strong id="fillProgressTitle">Preparing supported fields…</strong><span id="fillProgressCount">0 / 0</span></div>
           <p id="fillProgressMessage">SiftLine fills only the fields you reviewed. Submission is always separate.</p>
@@ -397,7 +665,39 @@
         <article class="library-card" data-category="Business"><div class="library-icon">≡</div><h3>Structured records</h3><p>Reuse companies, projects, invoices, qualifications, addresses and other document data.</p><div class="library-meta"><strong>Custom fields</strong><span>JSON-ready</span></div></article>
         <article class="library-card" data-category="All"><div class="library-icon">✓</div><h3>Human approval</h3><p>Review low-confidence fields and approve each filled page before final submission.</p><div class="library-meta"><strong>Safe by design</strong><span>Explicit submit</span></div></article>
         <article class="library-card" data-category="All"><div class="library-icon">↗</div><h3>Chrome extension</h3><p>Not available in this deployment. SiftLine does not request browser-tab access or continue interacting with pages after the browser closes.</p><div class="library-meta"><strong>Unavailable</strong><span>No permissions requested</span></div></article>
-        <article class="library-card" data-category="Business"><div class="library-icon">◎</div><h3>Team workspaces</h3><p>Not available yet. Profiles, documents, activity and saved workflows belong to one account; there are no shared team profiles or access roles.</p><div class="library-meta"><strong>Planned</strong><span>Business plan disabled</span></div></article>
+        <article class="library-card" data-category="Business"><div class="library-icon">◎</div><h3>Team workspaces</h3><p>Invite reviewers and operators, assign workspace roles, and retain an account audit trail.</p><div class="library-meta"><strong>Available</strong><span>Role-based invitations</span></div></article>
+      </div>
+    </section>
+
+    <section class="page" id="page-intelligence">
+      <div class="tab-heading"><div class="eyebrow">AI form intelligence</div><h1>Form intelligence</h1><p>Review evidence conflicts, profile history, playbooks, compatibility, readiness, and live session status.</p></div>
+      <div class="intelligence-grid">
+        <article class="card card-pad"><div class="card-title">Answer confidence</div><div class="card-sub">Suggestions include profile evidence, confidence, and source notes while unresolved fields remain unanswered.</div><div class="intelligence-metric" id="confidenceMetric">Review each field before filling</div></article>
+        <article class="card card-pad"><div class="card-title">Evidence conflicts</div><div class="card-sub">Conflicting source facts are listed for direct resolution.</div><div id="conflictTimeline" class="evidence-list"><div class="empty-small">Loading evidence conflicts…</div></div></article>
+        <article class="card card-pad"><div class="card-title">Profile version timeline</div><div class="card-sub">Restore an earlier saved profile snapshot.</div><div id="profileVersionTimeline" class="evidence-list"><div class="empty-small">Loading profile history…</div></div></article>
+        <article class="card card-pad"><div class="card-title">Live browser review</div><div class="card-sub">Session status and processed controls appear here without exposing answer values.</div><div class="intelligence-metric" id="liveReviewStatus">No active form session</div></article>
+        <article class="card card-pad"><div class="card-title">Application playbooks</div><div class="card-sub">Save reusable workflows, protected steps, and submission checklists.</div><div class="scan-row"><input class="url-input" id="playbookName" placeholder="e.g. Grant application"></div><div class="scan-row"><select class="url-input" id="playbookCategory"><option>Applications</option><option>Business</option><option>Education</option><option>Personal</option></select><button class="button button-primary" id="createPlaybookBtn">Create playbook</button></div><div id="playbookList" class="evidence-list"></div></article>
+        <article class="card card-pad"><div class="card-title">Submission readiness</div><div class="card-sub">Require explicit checks before submission.</div><div class="option-list" id="readinessOptions">
+          <label class="option-pill"><input type="checkbox" data-readiness="requiredFields"> Required fields</label>
+          <label class="option-pill"><input type="checkbox" data-readiness="evidenceConfidence"> Evidence confidence</label>
+          <label class="option-pill"><input type="checkbox" data-readiness="protectedSteps"> Protected steps</label>
+          <label class="option-pill"><input type="checkbox" data-readiness="duplicateCheck"> Duplicate check</label>
+          <label class="option-pill"><input type="checkbox" data-readiness="destinationValidation"> Destination validation</label>
+        </div><button class="button button-primary" id="checkReadinessBtn" style="margin-top:12px">Check readiness</button><div id="readinessResult" class="empty-small"></div></article>
+        <article class="card card-pad"><div class="card-title">Form compatibility insights</div><div class="card-sub">Provider outcomes and detected control counts.</div><div id="compatibilityInsights" class="evidence-list"><div class="empty-small">No compatibility events yet.</div></div></article>
+        <article class="card card-pad"><div class="card-title">Batch safety receipts</div><div class="card-sub">Record-level status for controlled Google Forms batches.</div><div id="batchReceiptList" class="evidence-list"><div class="empty-small">No batch receipts yet.</div></div></article>
+      </div>
+    </section>
+
+    <section class="page" id="page-teams">
+      <div class="tab-heading"><div class="eyebrow">Organization controls</div><h1>Teams & audit</h1><p>Invite reviewers and operators and inspect protected account actions.</p></div>
+      <div class="activity-layout">
+        <article class="card card-pad"><div class="card-title">Team invitations</div><div class="card-sub">Invitations are account-scoped and roles are enforced by the workspace design.</div><div class="profile-fields" style="grid-template-columns:1fr 1fr 1fr;align-items:end">
+          <label>Email<input class="profile-field" id="teamEmail" type="email" placeholder="reviewer@example.com"></label>
+          <label>Role<select class="profile-field" id="teamRole"><option value="viewer">Viewer</option><option value="reviewer">Reviewer</option><option value="operator">Operator</option></select></label>
+          <button class="button button-primary" id="inviteTeamBtn">Send invitation</button>
+        </div><div id="teamList" class="evidence-list" style="margin-top:14px"></div></article>
+        <aside class="usage-panel"><h3>Audit trail</h3><div id="auditTimeline" class="evidence-list"><div class="empty-small">Loading audit events…</div></div></aside>
       </div>
     </section>
 
@@ -416,6 +716,15 @@
       <div class="privacy-controls-grid">
         <article class="card card-pad"><div class="card-title">Download your data</div><div class="card-sub">Get a JSON export of your profile, document metadata, activity, saved workflows, task and batch summaries, and payment status. Passwords, session identifiers, active form answers and temporary upload contents are excluded.</div><button class="button button-primary privacy-action" id="exportDataBtn">Download account export</button><div class="notice" id="exportNotice" role="status"></div></article>
         <article class="card card-pad"><div class="card-title">Stored data & providers</div><div class="card-sub">Profile facts, evidence, document metadata, activity summaries and saved workflow links are stored in this deployment's SQLite database. Original uploads are processed from temporary storage. When AI is configured, extracted content or relevant profile facts may be sent to that provider. Check the operator's retention, encryption and provider settings before uploading sensitive documents.</div></article>
+        <article class="card card-pad"><div class="card-title">Privacy, language & local mode</div><div class="card-sub">Control retention, export masking, interface language, right-to-left layout and private/local processing preference.</div><div class="profile-fields">
+          <label>Language<select class="profile-field" id="preferenceLanguage"><option>English</option><option>French</option><option>Spanish</option><option>Arabic</option><option>Kinyarwanda</option><option>Swahili</option></select></label>
+          <label>Document retention (days)<input class="profile-field" id="documentRetention" type="number" min="1" max="3650" value="90"></label>
+          <label>Activity retention (days)<input class="profile-field" id="activityRetention" type="number" min="1" max="3650" value="365"></label>
+          <label class="option-pill"><input type="checkbox" id="preferenceRtl"> Right-to-left layout</label>
+          <label class="option-pill"><input type="checkbox" id="preferenceLocal"> Prefer local/private processing</label>
+          <label class="option-pill"><input type="checkbox" id="preferenceMask" checked> Mask sensitive export values</label>
+        </div><button class="button button-primary privacy-action" id="savePreferencesBtn">Save workspace preferences</button><div class="notice" id="preferencesNotice"></div></article>
+        <article class="card card-pad"><div class="card-title">Account security</div><div class="card-sub">Verify email and enable an authenticator-app MFA challenge.</div><div class="scan-row"><button class="button button-outline" id="requestVerificationBtn">Send verification email</button><button class="button button-primary" id="setupMfaBtn">Set up MFA</button></div><div id="mfaSetupPanel" class="hidden"><div class="card-sub" style="margin:10px 0">Add the setup key to your authenticator app:</div><textarea class="profile-editor" id="mfaOtpauth" rows="3" readonly></textarea><input class="profile-field" id="mfaCode" type="text" inputmode="numeric" maxlength="6" placeholder="Six-digit code" style="margin-top:8px"><div class="scan-row"><button class="button button-primary" id="enableMfaBtn">Enable MFA</button></div></div><div class="notice" id="securityNotice"></div></article>
         <article class="card card-pad danger-zone"><div class="card-title">Delete your account</div><div class="card-sub">This permanently removes the account and its database records, including profiles, documents metadata, saved workflows, activity and billing history. Active processing is cancelled where possible. This cannot be undone.</div><button class="button button-danger privacy-action" id="deleteAccountBtn">Permanently delete account</button></article>
       </div>
     </section>
@@ -425,7 +734,8 @@
       <div class="plans-grid">
         <article class="plan-card" id="plan-free"><span class="plan-current hidden" id="current-free">Your plan</span><h3>Free</h3><div class="plan-price">UGX 0 <small>/ month</small></div><p>Try document-based form filling and build your personal data vault.</p><ul><li><span id="plan-free-runs">5</span> form runs each month</li><li><span id="plan-free-docs">10</span> document uploads each month</li><li>Personal profile vault</li><li>Review before submission</li></ul><button class="button button-light button-full" disabled>Included plan</button></article>
         <article class="plan-card featured" id="plan-pro"><span class="plan-current hidden" id="current-pro">Your plan</span><h3>Pro</h3><div class="plan-price" id="proPlanPrice">Set your price <small>/ 30 days</small></div><p>For active applicants, professionals and people who complete forms regularly.</p><ul><li><span id="plan-pro-runs">200</span> form runs each month</li><li><span id="plan-pro-docs">100</span> document uploads each month</li><li>All Free features</li><li>30-day access after verified payment; manual renewal</li></ul><button class="button button-primary button-full" id="upgradeBtn">Upgrade to Pro</button></article>
-        <article class="plan-card" id="plan-business"><span class="plan-current hidden" id="current-business">Your plan</span><h3>Business · planned</h3><div class="plan-price">Not available</div><p>Multi-seat team features are not implemented in this deployment.</p><ul><li>Shared workflows are not yet available</li><li>Team roles and access controls are not yet available</li><li>Business usage limits are not purchasable</li></ul><button class="button button-outline button-full" id="businessBtn" disabled>Business plan unavailable</button></article>
+        <article class="plan-card" id="plan-business"><span class="plan-current hidden" id="current-business">Your plan</span><h3>Business</h3><div class="plan-price">Custom <small>/ month</small></div><p>For teams that need shared workflows, controlled approvals and audited operations.</p><ul><li>Team roles and invitations</li><li>Submission approval controls</li><li>Higher form and document capacity</li><li>Priority processing and team reporting</li></ul><button class="button button-outline button-full" id="businessBtn" disabled>Sales onboarding required</button></article>
+        <article class="plan-card" id="plan-enterprise"><span class="plan-current hidden" id="current-enterprise">Your plan</span><h3>Enterprise</h3><div class="plan-price">Custom <small>/ contract</small></div><p>For organizations requiring dedicated controls, integrations and operational assurance.</p><ul><li>SSO and team governance</li><li>Retention and regional controls</li><li>Dedicated support and SLA</li><li>Managed migration and private deployment</li></ul><button class="button button-outline button-full" id="enterpriseBtn" disabled>Contact sales</button></article>
       </div>
       <p class="footnote">Prices are not activated in this build. Configure your payment provider, Pro price ID, tax settings and refund terms before accepting customer payments. A successful payment is confirmed through a verified payment webhook.</p>
       <div class="card card-pad" style="margin-top:17px"><div class="card-title">Billing settings</div><div class="card-sub" id="billingStatus" style="margin-bottom:13px">Payment provider not configured.</div><button class="button button-outline" id="billingPortalBtn">Renew Pro access</button></div>
@@ -478,7 +788,7 @@
 <script>
 'use strict';
 const $ = (selector) => document.querySelector(selector);
-const state = { user: null, usage: {used:0,limit:5,remaining:5,plan:'free'}, profile: {}, profileUpdatedAt: null, aiConfigured: false, googleAuthConfigured: false, passwordResetConfigured: false, resetToken: null, documents: [], backgroundTasks: [], formTemplates: [], planConfig: null, pendingTemplateFingerprint: null, pageNumber: 1, job: null, formBatchId: null, formBatchPreview: null, authMode: 'login' };
+const state = { user: null, usage: {used:0,limit:5,remaining:5,plan:'free'}, profile: {}, profileUpdatedAt: null, aiConfigured: false, googleAuthConfigured: false, passwordResetConfigured: false, resetToken: null, documents: [], backgroundTasks: [], formTemplates: [], planConfig: null, pendingTemplateFingerprint: null, pageNumber: 1, job: null, protectedFields: [], protectedAuthorizations: [], protectedCompleted: [], intelligence: null, formBatchId: null, formBatchPreview: null, authMode: 'login' };
 let backgroundPollTimer = null;
 let formBatchPollTimer = null;
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -488,29 +798,30 @@ function clearNotice(id){const el=$('#'+id);if(el)el.className='notice';}
 async function api(url, options={}) { const config={...options,headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),...(options.headers||{})}}; const response=await fetch(url,config); const data=await response.json().catch(()=>({})); if(!response.ok){const error=new Error(data.error||`Request failed (${response.status})`);error.status=response.status;error.data=data;throw error;}return data; }
 function showAuth(mode='login') {
   state.authMode=mode;
-  const isRegister=mode==='register',isForgot=mode==='forgot',isReset=mode==='reset';
+  const isRegister=mode==='register',isForgot=mode==='forgot',isReset=mode==='reset',isMfa=mode==='mfa';
   const copy={
     login:['Welcome back','Sign in to access your saved profile and uploaded information.'],
     register:['Create your SiftLine workspace','Create a private workspace for your profile and forms.'],
     forgot:['Reset your password','Enter your account email. If a matching account exists, we will send a one-time reset link.'],
     reset:['Choose a new password','Set a new password to secure your SiftLine account.'],
+    mfa:['Verify your account','Enter the six-digit code from your authenticator app.'],
   }[mode]||['Welcome back','Sign in to access your saved profile and uploaded information.'];
   if(isForgot&&!state.passwordResetConfigured)copy[1]='Password recovery email is not configured in this deployment. Contact the site administrator for help.';
   $('#authTitle').textContent=copy[0];
   $('#authDescription').textContent=copy[1];
   $('#authNameRow').classList.toggle('hidden',!isRegister);
-  $('#authEmailRow').classList.toggle('hidden',isReset);
-  $('#authEmail').required=!isReset;
-  $('#authPasswordRow').classList.toggle('hidden',isForgot);
-  $('#authPassword').required=!isForgot;
+  $('#authEmailRow').classList.toggle('hidden',isReset||isMfa);
+  $('#authEmail').required=!isReset&&!isMfa;
+  $('#authPasswordRow').classList.toggle('hidden',isForgot||isReset);
+  $('#authPassword').required=!isForgot&&!isReset;
   $('#authPassword').autocomplete=isRegister||isReset?'new-password':'current-password';
-  $('#authPassword').placeholder=isRegister||isReset?'At least 10 characters':'Your password';
+  $('#authPassword').placeholder=isMfa?'Six-digit code':isRegister||isReset?'At least 10 characters':'Your password';
   $('#authPasswordConfirmRow').classList.toggle('hidden',!isReset);
   $('#authPasswordConfirm').required=isReset;
   $('#forgotPasswordBtn').classList.toggle('hidden',mode!=='login');
   $('#authProviders').classList.toggle('hidden',!['login','register'].includes(mode));
   $('#authRecoveryNote').classList.toggle('hidden',!['login','forgot'].includes(mode));
-  $('#authSubmit').textContent=isRegister?'Create account':isForgot?'Send reset link':isReset?'Update password':'Sign in';
+  $('#authSubmit').textContent=isMfa?'Verify code':isRegister?'Create account':isForgot?'Send reset link':isReset?'Update password':'Sign in';
   $('#authSubmit').disabled=isForgot&&!state.passwordResetConfigured;
   $('#authSwitchText').textContent=isRegister?'Already have an account?':isForgot||isReset?'Remembered your password?':'New to SiftLine?';
   $('#authSwitchBtn').textContent=isRegister||isForgot||isReset?'Sign in':'Create account';
@@ -537,8 +848,17 @@ $('#authForm').addEventListener('submit',async(e)=>{
       await api('/api/auth/reset-password',{method:'POST',body:JSON.stringify(body)});
       state.resetToken=null;history.replaceState(null,'','/app');$('#authPassword').value='';$('#authPasswordConfirm').value='';showAuth('login');
       notice('authNotice','Your password has been updated. Sign in with your new password.','success');
+    }else if(mode==='mfa'){
+      await api('/api/auth/mfa/verify',{method:'POST',body:JSON.stringify({code:$('#authPassword').value})});
+      $('#authBackdrop').classList.remove('show');await loadApp();toast('Account verification complete.');
     }else{
-      await api(`/api/auth/${mode}`,{method:'POST',body:JSON.stringify(body)});
+      const result=await api(`/api/auth/${mode}`,{method:'POST',body:JSON.stringify(body)});
+      if(result?.mfaRequired){showAuth('mfa');return;}
+      if(result?.ceo&&result.handoffToken){
+        await ceoApi('/api/ceo/auth/unified-exchange',{method:'POST',body:JSON.stringify({handoffToken:result.handoffToken})});
+        location.href='/ceo';
+        return;
+      }
       $('#authBackdrop').classList.remove('show');await loadApp();
       if(new URLSearchParams(location.search).get('upgrade')==='pro')go('plans');
       toast(mode==='register'?'Your account is ready.':'Welcome back.');
@@ -546,8 +866,73 @@ $('#authForm').addEventListener('submit',async(e)=>{
   }catch(err){notice('authNotice',err.message,'error');}
   finally{$('#authSubmit').disabled=false;}
 });
-function go(page){document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id===`page-${page}`));document.querySelectorAll('[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===page));const labels={workspace:'Overview',vault:'My data vault',library:'Form library',activity:'Activity',privacy:'Privacy & data',plans:'Plans & billing'};$('#crumb').textContent=labels[page]||'Overview';if(page==='vault')renderVault();if(page==='activity')loadActivity();if(page==='library')loadFormTemplates();window.scrollTo({top:0,behavior:'smooth'});}
+function go(page){document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id===`page-${page}`));document.querySelectorAll('[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===page));const labels={workspace:'Overview',vault:'My data vault',library:'Form library',intelligence:'Form intelligence',teams:'Teams & audit',activity:'Activity',privacy:'Privacy & data',plans:'Plans & billing'};$('#crumb').textContent=labels[page]||'Overview';if(page==='vault')renderVault();if(page==='activity')loadActivity();if(page==='library')loadFormTemplates();if(page==='intelligence')loadIntelligence();if(page==='teams')loadIntelligence();window.scrollTo({top:0,behavior:'smooth'});}
 async function loadActivity(){const timeline=$('#activityTimeline');timeline.innerHTML='<div class="empty-small">Loading saved activity…</div>';try{const {events}=await api('/api/activity');const labels={document_upload:['Source document processed','A supported source document was processed.','D'],form_run:['Form scan completed','A supported public form was scanned and prepared for review.','F'],form_scan_failed:['Form scan needs attention','A form scan did not complete. Check the form URL and supported-field guidance.','!'],profile_updated:['Profile updated','Saved profile information was edited.','P'],form_submit:['Submission action sent','A confirmed form submission action was sent; verify the destination response.','↗'],form_template_saved:['Reusable workflow saved','A private form link and first-page question fingerprint were saved; answers were not.','T'],form_template_used:['Reusable workflow used','A saved workflow was rescanned for review.','T'],form_template_deleted:['Reusable workflow deleted','A saved form link and question fingerprint were removed.','T']};const rows=events.filter(event=>labels[event.event_type]).map(event=>{const [title,detail,icon]=labels[event.event_type];const date=new Date(event.created_at);return `<div class="timeline-row"><div class="timeline-icon">${escapeHtml(icon)}</div><div class="timeline-body"><strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p><small>${escapeHtml(date.toLocaleString())}</small></div></div>`;});timeline.innerHTML=rows.length?rows.join(''):'<div class="empty-small">No saved activity yet. Process a document or scan a form to start your history.</div>';}catch(error){timeline.innerHTML=`<div class="empty-small">Could not load saved activity: ${escapeHtml(error.message)}</div>`;}}
+async function loadIntelligence(){
+  if(!state.user)return;
+  try{
+    const data=await api('/api/intelligence/overview');
+    state.intelligence=data;
+    $('#conflictTimeline').innerHTML=data.conflictingFacts.length?data.conflictingFacts.map(item=>`<div class="evidence-item"><strong>${escapeHtml(item.field)}</strong><p>${item.values.map(escapeHtml).join(' · ')}</p></div>`).join(''):'<div class="empty-small">No conflicting source facts detected.</div>';
+    $('#profileVersionTimeline').innerHTML=data.profileVersions.length?data.profileVersions.map(version=>`<div class="evidence-item"><strong>${escapeHtml(version.change_note)}</strong><p>${escapeHtml(new Date(version.created_at).toLocaleString())}</p><button class="button button-outline" data-restore-profile="${escapeHtml(version.id)}">Restore this snapshot</button></div>`).join(''):'<div class="empty-small">No profile snapshots yet.</div>';
+    $('#profileVersionTimeline').querySelectorAll('[data-restore-profile]').forEach(button=>button.addEventListener('click',()=>restoreProfileVersion(button.dataset.restoreProfile)));
+    $('#playbookList').innerHTML=data.playbooks.length?data.playbooks.map(playbook=>`<div class="evidence-item"><strong>${escapeHtml(playbook.name)}</strong><p>${escapeHtml(playbook.category)} · updated ${escapeHtml(new Date(playbook.updated_at).toLocaleString())}</p></div>`).join(''):'<div class="empty-small">No application playbooks yet.</div>';
+    $('#compatibilityInsights').innerHTML=data.compatibility.length?data.compatibility.map(event=>`<div class="evidence-item"><strong>${escapeHtml(event.host||'Unknown host')} · ${escapeHtml(event.result)}</strong><p>${escapeHtml(event.adapter)} · ${event.detected_controls} controls detected</p></div>`).join(''):'<div class="empty-small">No compatibility events yet.</div>';
+    $('#batchReceiptList').innerHTML=data.batchReceipts.length?data.batchReceipts.map(batch=>`<div class="evidence-item"><strong>${escapeHtml(batch.status.replace(/_/g,' '))}</strong><p>${batch.completed} of ${batch.total} confirmed · ${batch.attempted} attempted</p></div>`).join(''):'<div class="empty-small">No batch receipts yet.</div>';
+    $('#teamList').innerHTML=data.team.length?data.team.map(member=>`<div class="evidence-item"><strong>${escapeHtml(member.member_email)} · ${escapeHtml(member.role)}</strong><p>${escapeHtml(member.status)} · invited ${escapeHtml(new Date(member.created_at).toLocaleString())}</p></div>`).join(''):'<div class="empty-small">No team invitations yet.</div>';
+    $('#auditTimeline').innerHTML=data.audit.length?data.audit.map(item=>`<div class="evidence-item"><strong>${escapeHtml(item.action.replace(/_/g,' '))}</strong><p>${escapeHtml(new Date(item.createdAt).toLocaleString())}</p></div>`).join(''):'<div class="empty-small">No account audit events yet.</div>';
+    applyPreferences(data.preferences);
+  }catch(error){
+    if($('#conflictTimeline'))$('#conflictTimeline').innerHTML=`<div class="empty-small">Could not load intelligence: ${escapeHtml(error.message)}</div>`;
+  }
+}
+function applyPreferences(preferences){
+  if(!preferences)return;
+  if($('#preferenceLanguage'))$('#preferenceLanguage').value=preferences.language||'English';
+  if($('#documentRetention'))$('#documentRetention').value=preferences.documentRetentionDays||90;
+  if($('#activityRetention'))$('#activityRetention').value=preferences.activityRetentionDays||365;
+  if($('#preferenceRtl'))$('#preferenceRtl').checked=preferences.rtl===true;
+  if($('#preferenceLocal'))$('#preferenceLocal').checked=preferences.localMode===true;
+  if($('#preferenceMask'))$('#preferenceMask').checked=preferences.maskSensitiveExports!==false;
+  document.documentElement.style.direction=preferences.rtl?'rtl':'ltr';
+}
+async function restoreProfileVersion(versionId){
+  if(!confirm('Restore this saved profile snapshot? This creates a new profile version and replaces current profile facts.'))return;
+  try{const result=await api('/api/intelligence/profile-version/restore',{method:'POST',body:JSON.stringify({versionId})});state.profile=result.profile;state.profileUpdatedAt=result.updatedAt;renderProfileSummary();renderVault();loadIntelligence();toast('Profile snapshot restored.');}catch(error){toast(error.message);}
+}
+$('#createPlaybookBtn').addEventListener('click',async()=>{
+  const name=$('#playbookName').value.trim();
+  if(!name){toast('Enter a playbook name.');return;}
+  try{
+    await api('/api/intelligence/playbooks',{method:'POST',body:JSON.stringify({name,category:$('#playbookCategory').value,config:{protectedSteps:[],submissionChecklist:['Required fields','Evidence review','Protected-step authorization','Final confirmation'],reminders:true}})});
+    $('#playbookName').value='';
+    await loadIntelligence();
+    toast('Application playbook created.');
+  }catch(error){toast(error.message);}
+});
+$('#checkReadinessBtn').addEventListener('click',async()=>{
+  const sections={};
+  document.querySelectorAll('[data-readiness]').forEach(input=>sections[input.dataset.readiness]=input.checked);
+  try{
+    const data=await api('/api/intelligence/readiness',{method:'POST',body:JSON.stringify({destination:$('#formUrl')?.value||'',sections})});
+    $('#readinessResult').textContent=data.report.ready?'Ready for final review and explicit submission.':`Blocked: ${data.report.blocked.join(', ')}`;
+  }catch(error){$('#readinessResult').textContent=error.message;}
+});
+$('#inviteTeamBtn').addEventListener('click',async()=>{
+  try{
+    await api('/api/intelligence/team',{method:'POST',body:JSON.stringify({email:$('#teamEmail').value,role:$('#teamRole').value})});
+    $('#teamEmail').value='';
+    await loadIntelligence();
+    toast('Team invitation recorded.');
+  }catch(error){toast(error.message);}
+});
+$('#savePreferencesBtn').addEventListener('click',async()=>{
+  try{
+    const result=await api('/api/intelligence/preferences',{method:'POST',body:JSON.stringify({preferences:{language:$('#preferenceLanguage').value,rtl:$('#preferenceRtl').checked,localMode:$('#preferenceLocal').checked,documentRetentionDays:Number($('#documentRetention').value),activityRetentionDays:Number($('#activityRetention').value),maskSensitiveExports:$('#preferenceMask').checked}})});
+    applyPreferences(result.preferences);
+    notice('preferencesNotice','Workspace preferences saved.','success');
+  }catch(error){notice('preferencesNotice',error.message,'error');}
+});
 function updateSetupRail(){const rail=$('#setupRail');if(!rail)return;const hasProfile=Boolean(state.profile.fullName||state.profile.email||state.profile.phone||state.profile.location);let progress=20,label='Add a source or a few trusted facts',current=1;if(state.documents.length||hasProfile){progress=55;label='Review your profile and evidence';current=2;}if(state.job){progress=88;label='Review matched fields before filling';current=3;}rail.style.setProperty('--progress',`${progress}%`);$('#setupLabel').textContent=label;rail.querySelectorAll('.setup-step').forEach((step,index)=>{step.classList.toggle('done',index<current-1);step.classList.toggle('current',index===current-1);});}
 document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>go(el.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',()=>go(el.dataset.go)));
@@ -561,7 +946,7 @@ function updateBackgroundTaskPolling(){const pending=state.backgroundTasks.some(
 async function refreshWorkspaceAfterBackgroundTask(){const [me,profileData]=await Promise.all([api('/api/me'),api('/api/profile')]);const editorIsDirty=Boolean(state.profileUpdatedAt)&&profileFormIsDirty();state.usage=me.usage;state.documents=profileData.documents;if(!editorIsDirty){state.profile=profileData.profile;state.profileUpdatedAt=profileData.updatedAt;renderVault();}else{notice('profileNotice','A background task updated your saved profile while you had unsaved edits. Reload the latest profile before saving.','info');}renderFiles('fileList');renderFiles('vaultFileList');renderProfileSummary();renderUsage();updateSetupRail();}
 async function loadBackgroundTasks(refreshOnCompletion=false){const previous=new Map(state.backgroundTasks.map(task=>[task.id,task.status]));try{const {tasks}=await api('/api/background-tasks');state.backgroundTasks=tasks;renderBackgroundTasks();updateBackgroundTaskPolling();const completed=tasks.filter(task=>task.status==='completed'&&previous.get(task.id)&&previous.get(task.id)!=='completed');const failed=tasks.filter(task=>task.status==='failed'&&previous.get(task.id)&&previous.get(task.id)!=='failed');if(refreshOnCompletion&&completed.length){await refreshWorkspaceAfterBackgroundTask();toast('Document processing finished. Review the extracted facts and sources.');}if(refreshOnCompletion&&failed.length)toast('A document task needs attention. Review its status and try again.');}catch(error){if(!state.user)return;const statusButton=$('#backgroundTaskStatus');statusButton.textContent=`Background status unavailable: ${error.message}`;statusButton.classList.add('show');}}
 function renderUsage(){const u=state.usage;$('#statDocs').textContent=state.documents.length;$('#statRuns').textContent=`${u.used} / ${u.limit}`;$('#statRunsHint').textContent=`${u.remaining} runs remaining this month`;$('#sidePlan').textContent=`${(u.plan||'free').toUpperCase()} workspace`;$('#sideUsage').textContent=`${u.remaining} of ${u.limit} monthly form runs remaining.`;$('#statFields').textContent=profileFieldCount(state.profile||{});for(const plan of ['free','pro','business'])$('#current-'+plan).classList.toggle('hidden',u.plan!==plan);$('#billingStatus').textContent=window.__billingConfigured?'Flutterwave checkout is configured. Pro access lasts 30 days and can be renewed manually.':'Flutterwave is not configured. Set your merchant key and Pro price before accepting payments.';$('#billingPortalBtn').disabled=!window.__billingConfigured;$('#proPlanPrice').innerHTML=window.__proPrice?`${escapeHtml(window.__currency)} ${Number(window.__proPrice).toLocaleString()} <small>/ 30 days</small>`:'Set your price <small>/ 30 days</small>';$('#upgradeBtn').textContent=state.usage.plan==='pro'?'Renew Pro access':'Upgrade to Pro';const percent=u.limit?Math.min(100,Math.round((u.used/u.limit)*100)):0;if($('#usageRing')){$('#usageRing').textContent=`${percent}%`;$('#usageRing').style.background=`radial-gradient(circle,#30312d 58%,transparent 60%),conic-gradient(#e29a80 0 ${percent}%,#484942 ${percent}% 100%)`;}if($('#usagePanelText'))$('#usagePanelText').textContent=`${u.remaining} of ${u.limit} form runs remain on the ${(u.plan||'free').toUpperCase()} plan.`;}
-async function loadApp(){const me=await api('/api/me');state.user=me.user;state.usage=me.usage;state.profile=me.profile||{};state.aiConfigured=me.aiConfigured;window.__billingConfigured=me.billingConfigured;window.__proPrice=me.proPrice;window.__currency=me.currency;$('#userName').textContent=me.user.name;$('#userEmail').textContent=me.user.email;$('#avatar').textContent=(me.user.name||'F').slice(0,1).toUpperCase();$('#todayLabel').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'short',day:'numeric'}).format(new Date());const profile=await api('/api/profile');state.profile=profile.profile;state.profileUpdatedAt=profile.updatedAt;state.documents=profile.documents;renderFiles('fileList');renderProfileSummary();renderUsage();renderVault();updateSetupRail();await Promise.all([loadBackgroundTasks(),loadFormBatchHistory(),loadFormTemplates(),loadPlanConfiguration()]);}
+async function loadApp(){const me=await api('/api/me');state.user=me.user;state.usage=me.usage;state.profile=me.profile||{};state.aiConfigured=me.aiConfigured;window.__billingConfigured=me.billingConfigured;window.__proPrice=me.proPrice;window.__currency=me.currency;$('#userName').textContent=me.user.name;$('#userEmail').textContent=me.user.email;$('#avatar').textContent=(me.user.name||'F').slice(0,1).toUpperCase();$('#todayLabel').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'short',day:'numeric'}).format(new Date());const profile=await api('/api/profile');state.profile=profile.profile;state.profileUpdatedAt=profile.updatedAt;state.documents=profile.documents;renderFiles('fileList');renderProfileSummary();renderUsage();renderVault();updateSetupRail();await Promise.all([loadBackgroundTasks(),loadFormBatchHistory(),loadFormTemplates(),loadPlanConfiguration(),loadIntelligence()]);}
 async function loadPlanConfiguration(){try{const result=await api('/api/billing/plans');state.planConfig=result;for(const id of ['free','pro','business']){const plan=result.plans.find(item=>item.id===id);if(!plan)continue;const runs=$(`#plan-${id}-runs`),docs=$(`#plan-${id}-docs`);if(runs)runs.textContent=Number(plan.monthlyRuns).toLocaleString();if(docs)docs.textContent=Number(plan.monthlyDocuments).toLocaleString();}}catch(error){$('#billingStatus').textContent=`Plan limits could not be loaded: ${error.message}`;}}
 function renderFormTemplates(){
   const list=$('#savedWorkflowList');
@@ -760,7 +1145,29 @@ async function deleteDocument(id){if(!confirm('Remove this document from your do
 $('#browseBtn').addEventListener('click',(e)=>{e.preventDefault();$('#fileInput').click();});$('#vaultUploadBtn').addEventListener('click',()=>$('#fileInput').click());
 $('#fileInput').addEventListener('change',()=>uploadFiles([...$('#fileInput').files]));
 const zone=$('#uploadZone');['dragenter','dragover'].forEach(event=>zone.addEventListener(event,e=>{e.preventDefault();zone.classList.add('drag');}));['dragleave','drop'].forEach(event=>zone.addEventListener(event,e=>{e.preventDefault();zone.classList.remove('drag');}));zone.addEventListener('drop',e=>uploadFiles([...e.dataTransfer.files]));
-async function uploadFiles(files){if(!files.length)return;const form=new FormData();files.slice(0,8).forEach(file=>form.append('files',file));$('#backgroundTaskList').innerHTML='<div class="empty-small">Uploading securely and starting background processing…</div>';try{const result=await api('/api/documents/queue',{method:'POST',body:form});state.backgroundTasks=[result.task,...state.backgroundTasks.filter(task=>task.id!==result.task.id)];renderBackgroundTasks();updateBackgroundTaskPolling();toast('Document processing started. You can keep working or leave this tab.');await loadBackgroundTasks(true);}catch(err){toast(err.message);renderBackgroundTasks();}finally{$('#fileInput').value='';}}
+async function uploadFiles(files){
+  if(!files.length)return;
+  const allowedExtensions=new Set(['.pdf','.docx','.docm','.dotx','.dotm','.pptx','.pptm','.potx','.ppsx','.xlsx','.xlsm','.xltx','.odt','.ott','.ods','.ots','.odp','.otp','.odg','.rtf','.csv','.md','.html','.htm','.epub','.tex','.txt','.json','.xml','.yaml','.yml','.eml','.log','.png','.jpg','.jpeg','.webp','.tif','.tiff','.bmp']);
+  if(files.length>8){toast('Upload up to 8 documents at a time.');$('#fileInput').value='';return;}
+  const oversized=files.find(file=>file.size>12*1024*1024);
+  if(oversized){toast(`${oversized.name} is larger than 12 MB. Choose a smaller file.`);$('#fileInput').value='';return;}
+  const unsupported=files.find(file=>!allowedExtensions.has((file.name.match(/\.[^.]+$/)||[''])[0].toLowerCase()));
+  if(unsupported){toast(`${unsupported.name} is not a supported document format.`);$('#fileInput').value='';return;}
+  const form=new FormData();
+  files.forEach(file=>form.append('files',file));
+  $('#backgroundTaskList').innerHTML='<div class="empty-small">Uploading securely and starting background processing…</div>';
+  try{
+    const result=await api('/api/documents/queue',{method:'POST',body:form});
+    state.backgroundTasks=[result.task,...state.backgroundTasks.filter(task=>task.id!==result.task.id)];
+    renderBackgroundTasks();
+    updateBackgroundTaskPolling();
+    toast('Document processing started. You can keep working or leave this tab.');
+    await loadBackgroundTasks(true);
+  }catch(err){
+    toast(err.message);
+    renderBackgroundTasks();
+  }finally{$('#fileInput').value='';}
+}
 $('#formUrl').addEventListener('input',()=>{state.pendingTemplateFingerprint=null;});
 $('#clearFormBtn').addEventListener('click',()=>{$('#formUrl').value='';state.pendingTemplateFingerprint=null;clearNotice('workspaceNotice');});
 $('#scanBtn').addEventListener('click',scanForm);
@@ -780,20 +1187,64 @@ $('#saveWorkflowConfirmBtn').addEventListener('click',async()=>{
   }catch(error){notice('reviewNotice',error.message,'error');}
   finally{button.disabled=false;}
 });
-async function scanForm(){const url=$('#formUrl').value.trim();if(!url){notice('workspaceNotice','Paste a public HTTPS form URL first.','error');return;}if(!state.documents.length&&!state.profile.fullName&&!state.profile.email){notice('workspaceNotice','Upload a source document first, or complete your profile manually in My data vault.','info');}$('#scanBtn').disabled=true;$('#scanBtn').textContent='Scanning form…';document.querySelector('.workspace-grid')?.classList.add('scan-state','scanning');document.querySelector('.live-status span').textContent='Scanning';clearNotice('workspaceNotice');try{const expectedFingerprint=state.pendingTemplateFingerprint;const result=await api('/api/forms/preview',{method:'POST',body:JSON.stringify({url})});state.pendingTemplateFingerprint=null;state.job=result.jobId;renderUsageFrom(result.usage);renderQuestionPage(result);updateSetupRail();$('#formReview').classList.add('show');$('#formReview').scrollIntoView({behavior:'smooth',block:'start'});document.querySelector('.live-status span').textContent='Review ready';if(expectedFingerprint&&expectedFingerprint!==result.schemaFingerprint)notice('reviewNotice','The saved workflow’s first-page questions have changed. Recheck every field and suggestion before filling.','info');else notice('reviewNotice','Form scanned. Check each suggested answer and source before autofilling.','success');}catch(err){notice('workspaceNotice',err.message,'error');document.querySelector('.live-status span').textContent='Needs attention';if(err.data?.usage)renderUsageFrom(err.data.usage);}finally{$('#scanBtn').disabled=false;$('#scanBtn').textContent='Scan and prepare answers ↗';document.querySelector('.workspace-grid')?.classList.remove('scanning');setTimeout(()=>{if(document.querySelector('.live-status span').textContent!=='Needs attention')document.querySelector('.live-status span').textContent='Ready';},5000);}}
+async function scanForm(){const url=$('#formUrl').value.trim();if(!url){notice('workspaceNotice','Paste a public HTTPS form URL first.','error');return;}if(!state.documents.length&&!state.profile.fullName&&!state.profile.email){notice('workspaceNotice','Upload a source document first, or complete your profile manually in My data vault.','info');}$('#scanBtn').disabled=true;$('#scanBtn').textContent='Scanning form…';document.querySelector('.workspace-grid')?.classList.add('scan-state','scanning');document.querySelector('.live-status span').textContent='Scanning';clearNotice('workspaceNotice');try{const expectedFingerprint=state.pendingTemplateFingerprint;const result=await api('/api/forms/preview',{method:'POST',body:JSON.stringify({url})});state.pendingTemplateFingerprint=null;state.job=result.jobId;renderUsageFrom(result.usage);renderQuestionPage(result);if($('#liveReviewStatus'))$('#liveReviewStatus').textContent=`Active session · ${result.compatibility?.recognized||0} supported controls detected`;api('/api/intelligence/compatibility',{method:'POST',body:JSON.stringify({url,adapter:result.adapter,result:'needs_review',detectedControls:result.compatibility?.recognized||0})}).catch(()=>{});updateSetupRail();$('#formReview').classList.add('show');$('#formReview').scrollIntoView({behavior:'smooth',block:'start'});document.querySelector('.live-status span').textContent='Review ready';if(expectedFingerprint&&expectedFingerprint!==result.schemaFingerprint)notice('reviewNotice','The saved workflow’s first-page questions have changed. Recheck every field and suggestion before filling.','info');else notice('reviewNotice','Form scanned. Check each suggested answer and source before autofilling.','success');}catch(err){notice('workspaceNotice',err.message,'error');document.querySelector('.live-status span').textContent='Needs attention';if(err.data?.usage)renderUsageFrom(err.data.usage);}finally{$('#scanBtn').disabled=false;$('#scanBtn').textContent='Scan and prepare answers ↗';document.querySelector('.workspace-grid')?.classList.remove('scanning');setTimeout(()=>{if(document.querySelector('.live-status span').textContent!=='Needs attention')document.querySelector('.live-status span').textContent='Ready';},5000);}}
 function renderUsageFrom(usage){if(usage){state.usage=usage;renderUsage();}}
 function resetFormFillProgress(){const panel=$('#fillProgressPanel');panel.className='fill-progress';$('#fillProgressTitle').textContent='Preparing supported fields…';$('#fillProgressCount').textContent='0 / 0';$('#fillProgressMessage').textContent='SiftLine fills only the fields you reviewed. Submission is always separate.';$('#fillProgressBar').style.width='0%';$('#fillProgressTrack').setAttribute('aria-valuenow','0');}
-function renderFormFillProgress(progress){const panel=$('#fillProgressPanel'),completed=Math.max(0,Number(progress.completed)||0),total=Math.max(0,Number(progress.total)||0),status=progress.status||'idle',percent=status==='completed'?100:total?Math.min(100,Math.round(completed/total*100)):0;const messages={filling:'Filling the reviewed fields on the open form…',moving:'Opening the next form section…',completed:'Fill attempt complete. Review processed fields on the destination form.',failed:'Filling stopped. Review the error details and destination form.'};panel.className=`fill-progress show${status==='completed'?' done':''}${status==='failed'?' error':''}`;$('#fillProgressTitle').textContent=messages[status]||'Preparing supported fields…';$('#fillProgressCount').textContent=`${completed} / ${total}`;$('#fillProgressMessage').textContent='Progress reflects the form controls SiftLine processed. Final submission always requires your confirmation.';$('#fillProgressBar').style.width=`${percent}%`;$('#fillProgressTrack').setAttribute('aria-valuenow',String(percent));}
+function renderFormFillProgress(progress){const panel=$('#fillProgressPanel'),completed=Math.max(0,Number(progress.completed)||0),total=Math.max(0,Number(progress.total)||0),status=progress.status||'idle',percent=status==='completed'?100:total?Math.min(100,Math.round(completed/total*100)):0;const messages={filling:'Filling the reviewed fields on the open form…',moving:'Opening the next form section…',completed:'Fill attempt complete. Review processed fields on the destination form.',failed:'Filling stopped. Review the error details and destination form.'};panel.className=`fill-progress show${status==='completed'?' done':''}${status==='failed'?' error':''}`;$('#fillProgressTitle').textContent=messages[status]||'Preparing supported fields…';$('#fillProgressCount').textContent=`${completed} / ${total}`;$('#fillProgressMessage').textContent='Progress reflects the form controls SiftLine processed. Final submission always requires your confirmation.';$('#fillProgressBar').style.width=`${percent}%`;$('#fillProgressTrack').setAttribute('aria-valuenow',String(percent));if($('#liveReviewStatus'))$('#liveReviewStatus').textContent=status==='completed'?'Fill complete · awaiting human review':status==='failed'?'Fill stopped · human attention required':`${completed} of ${total} controls processed`;}
 async function watchFormFillProgress(jobId,isRequestSettled){let firstPoll=true;while(firstPoll||!isRequestSettled()){firstPoll=false;try{const progress=await api(`/api/forms/progress/${encodeURIComponent(jobId)}`);renderFormFillProgress(progress);if(progress.status==='completed'||progress.status==='failed'||isRequestSettled())return;}catch(error){if(error.status!==404)toast('Live progress updates are unavailable. Waiting for the form result.');return;}await new Promise(resolve=>setTimeout(resolve,280));}}
 function renderQuestionPage(result){
 resetFormFillProgress();
-state.job=result.jobId;state.questions=result.questions;state.pageNumber=result.pageNumber||1;$('#reviewTitle').textContent=result.title||'Web Form';$('#reviewStatus').textContent=`Page ${result.pageNumber} · ${result.questions.length} question${result.questions.length===1?'':'s'} · Review answers below`;$('#saveWorkflowBtn').classList.toggle('hidden',state.pageNumber!==1);const compatibility=result.compatibility||{recognized:result.questions.length,ready:0,needsReview:result.questions.length};$('#compatibilitySummary').textContent=`${compatibility.recognized} supported controls detected · ${compatibility.ready} ready · ${compatibility.needsReview} need review. Some custom or unsupported controls may not appear in this scan.`;
+state.job=result.jobId;state.questions=result.questions;state.pageNumber=result.pageNumber||1;state.protectedFields=Array.isArray(result.protectedFields)?result.protectedFields:[];state.protectedAuthorizations=Array.isArray(result.protectedAuthorizations)?result.protectedAuthorizations:[];state.protectedCompleted=Array.isArray(result.protectedCompleted)?result.protectedCompleted:[];
+$('#reviewTitle').textContent=result.title||'Web Form';$('#reviewStatus').textContent=`Page ${result.pageNumber} · ${result.questions.length} question${result.questions.length===1?'':'s'} · Review answers below`;$('#saveWorkflowBtn').classList.toggle('hidden',state.pageNumber!==1);const compatibility=result.compatibility||{recognized:result.questions.length,ready:0,needsReview:result.questions.length};$('#compatibilitySummary').textContent=`${compatibility.recognized} supported controls detected · ${compatibility.ready} ready · ${compatibility.needsReview} need review. Some custom or unsupported controls may not appear in this scan.`;
 $('#questionList').innerHTML=result.questions.map((q)=>{const answer=q.answer??'';const low=(q.confidence||0)<.55;const badge=answer?`${Math.round((q.confidence||0)*100)}% match`:'Needs your input';let control='';if(q.kind==='radio'||q.kind==='dropdown'||q.kind==='boolean'){control=`<select class="answer-input" data-answer="${escapeHtml(q.id)}"><option value="">Choose an answer…</option>${(q.options||[]).map(opt=>`<option value="${escapeHtml(opt)}" ${String(answer)===opt?'selected':''}>${escapeHtml(opt)}</option>`).join('')}</select>`;}else if(q.kind==='checkbox'){const selected=Array.isArray(answer)?answer:[];control=`<div class="option-list">${(q.options||[]).map(opt=>`<label class="option-pill"><input type="checkbox" data-check-question="${escapeHtml(q.id)}" value="${escapeHtml(opt)}" ${selected.includes(opt)?'checked':''}>${escapeHtml(opt)}</label>`).join('')}</div>`;}else{const draftable=q.kind==='textarea'&&/\b(why|how|describe|explain|tell (?:us|me)|motivation|interest|passion|goals?|statement|summari[sz]e|what makes you|experience|strengths?|challenges?|accomplishments?)\b/i.test(q.title);const draftButton=draftable?`<div class="draft-answer-row"><button class="button button-outline" type="button" data-draft-answer="${escapeHtml(q.id)}" ${state.aiConfigured?'':'disabled'}>${state.aiConfigured?'Draft from saved facts':'AI drafting unavailable'}</button><span class="draft-answer-note">${state.aiConfigured?'AI uses relevant profile details. Verify every claim before filling.':'Configure an AI provider to enable grounded drafts.'}</span></div>`:'';control=`<textarea class="answer-input" data-answer="${escapeHtml(q.id)}" rows="${q.kind==='textarea'?3:1}" placeholder="${q.required?'Required — enter an answer':'No matching data found. Add an answer if needed.'}">${escapeHtml(Array.isArray(answer)?answer.join(', '):answer)}</textarea>${draftButton}`;}return `<article class="question-card"><div class="question-head"><div class="question-title">${escapeHtml(q.title)}${q.required?'<span class="required">Required</span>':''}</div><span class="confidence ${low?'low':''}">${escapeHtml(badge)}</span></div><div class="question-source">${escapeHtml(q.source||'No source evidence')} · ${escapeHtml(q.reason||'')}</div>${control}</article>`;}).join('');
+renderProtectedFieldPanel();
 document.querySelectorAll('[data-draft-answer]').forEach(button=>button.addEventListener('click',()=>draftQuestionAnswer(button.dataset.draftAnswer,button)));
 $('#fillPageBtn').classList.remove('hidden');$('#fillPageBtn').disabled=false;$('#fillPageBtn').textContent='Fill this page →';$('#submitFormBtn').classList.add('hidden');$('#reviewFooterText').textContent=result.hasNext?'Review the answers, then fill this page. SiftLine will move to the next section; it will not submit the form automatically.':'Review the final page carefully. Submission is a separate action that requires your confirmation.';}
+function renderProtectedFieldPanel(){
+  const labels={
+    sign_in:'Sign-in',
+    captcha:'CAPTCHA',
+    mfa:'MFA / two-factor',
+    payment:'Payment',
+    signature:'Signature',
+    consent:'Consent',
+    file_upload:'File upload',
+    verification:'Verification'
+  };
+  const detected=state.protectedFields||[];
+  const panel=$('#protectedFieldPanel');
+  if(!detected.length){panel.classList.add('hidden');return;}
+  panel.classList.remove('hidden');
+  $('#protectedFieldOptions').innerHTML=detected.map(category=>{
+    const authorized=(state.protectedAuthorizations||[]).includes(category);
+    return `<label class="option-pill"><input type="checkbox" data-protected-category="${escapeHtml(category)}" ${authorized?'checked':''}>${escapeHtml(labels[category]||category)}</label>`;
+  }).join('');
+  $('#protectedConfirmCheck').checked=false;
+}
+$('#authorizeProtectedBtn').addEventListener('click',async()=>{
+  if(!$('#protectedConfirmCheck').checked){notice('reviewNotice','Confirm that you are authorized to complete the selected protected fields.','error');return;}
+  const categories=[...document.querySelectorAll('[data-protected-category]:checked')].map(el=>el.dataset.protectedCategory);
+  if(!categories.length){notice('reviewNotice','Select at least one protected field category.','error');return;}
+  try{
+    const result=await api('/api/forms/authorize-protected',{method:'POST',body:JSON.stringify({jobId:state.job,categories,confirm:true})});
+    state.protectedAuthorizations=result.authorized;
+    renderProtectedFieldPanel();
+    notice('reviewNotice','Protected-field authorization recorded. Complete those fields manually in the open form, then choose “I completed them — continue.”','success');
+  }catch(error){notice('reviewNotice',error.message,'error');}
+});
+$('#protectedDoneBtn').addEventListener('click',async()=>{
+  const remaining=(state.protectedFields||[]).filter(category=!(state.protectedAuthorizations||[]).includes(category));
+  if(remaining.length){notice('reviewNotice','Authorize and complete the remaining protected fields before continuing.','error');return;}
+  try{
+    const result=await api('/api/forms/complete-protected',{method:'POST',body:JSON.stringify({jobId:state.job,confirm:true})});
+    state.protectedCompleted=result.protectedCompleted;
+    notice('reviewNotice','Protected fields marked complete. SiftLine will continue with reviewed safe fields and will never submit automatically.','success');
+    $('#fillPageBtn').classList.remove('hidden');
+  }catch(error){notice('reviewNotice',error.message,'error');}
+});
 async function draftQuestionAnswer(questionId,button){const input=document.querySelector(`[data-answer="${CSS.escape(questionId)}"]`);if(!input)return;button.disabled=true;button.textContent='Drafting…';try{const result=await api('/api/forms/draft-answer',{method:'POST',body:JSON.stringify({jobId:state.job,questionId})});input.value=result.answer;input.dispatchEvent(new Event('input',{bubbles:true}));notice('reviewNotice','AI draft added to the review field. Verify every statement; it has not been filled into the destination form.','info');}catch(error){notice('reviewNotice',error.message,'error');}finally{button.disabled=!state.aiConfigured;button.textContent=state.aiConfigured?'Draft from saved facts':'AI drafting unavailable';}}
 function collectAnswers(){return (state.questions||[]).map(q=>{if(q.kind==='checkbox'){return{id:q.id,answer:[...document.querySelectorAll(`[data-check-question="${CSS.escape(q.id)}"]:checked`)].map(el=>el.value)};}const input=document.querySelector(`[data-answer="${CSS.escape(q.id)}"]`);return{id:q.id,answer:input?input.value:''};});}
-$('#fillPageBtn').addEventListener('click',async()=>{if(!state.job)return;const btn=$('#fillPageBtn'),jobId=state.job,pageTotal=state.questions?.length||0;btn.disabled=true;btn.textContent='Filling…';renderFormFillProgress({status:'filling',completed:0,total:pageTotal});clearNotice('reviewNotice');let requestSettled=false;try{const request=api('/api/forms/fill',{method:'POST',body:JSON.stringify({jobId,answers:collectAnswers()})}).then(result=>{requestSettled=true;return result;},error=>{requestSettled=true;throw error;});const [result]=await Promise.all([request,watchFormFillProgress(jobId,()=>requestSettled)]);renderFormFillProgress({status:'completed',completed:pageTotal,total:pageTotal});if(result.page){renderQuestionPage(result.page);notice('reviewNotice',`Page ${result.page.pageNumber-1} filled. Review the next page.`, 'success');}else{if(result.hasNext||result.errors?.length){btn.classList.remove('hidden');$('#submitFormBtn').classList.add('hidden');notice('reviewNotice',result.errors?.length?`Filled ${result.filled.length} fields. ${result.errors.length} field(s) need attention. Edit the answers and retry.`:'This page still has a Next step. Check required fields and continue when ready.','info');}else{btn.classList.add('hidden');if(result.readyToSubmit)$('#submitFormBtn').classList.remove('hidden');notice('reviewNotice',result.errors?.length?`Filled ${result.filled.length} fields. ${result.errors.length} field(s) could not be filled; check the notes and complete them manually.`:result.message,'success');}$('#reviewFooterText').textContent='The form has not been submitted. Review the answers in the opened form, then use the separate confirmation button or submit manually.';}if(result.errors?.length)toast(result.errors.map(e=>`${e.question}: ${e.error}`).join(' | '));}catch(err){renderFormFillProgress({status:'failed',completed:0,total:pageTotal});notice('reviewNotice',err.message,'error');}finally{btn.disabled=false;btn.textContent='Fill this page →';}});
+$('#fillPageBtn').addEventListener('click',async()=>{if(!state.job)return;const pending=(state.protectedFields||[]).filter(category=!(state.protectedAuthorizations||[]).includes(category)||(state.protectedCompleted||[]).includes(category)===false);if(pending.length){renderProtectedFieldPanel();notice('reviewNotice','Authorize and complete the protected fields shown above before SiftLine fills this page.','error');return;}const btn=$('#fillPageBtn'),jobId=state.job,pageTotal=state.questions?.length||0;btn.disabled=true;btn.textContent='Filling…';renderFormFillProgress({status:'filling',completed:0,total:pageTotal});clearNotice('reviewNotice');let requestSettled=false;try{const request=api('/api/forms/fill',{method:'POST',body:JSON.stringify({jobId,answers:collectAnswers()})}).then(result=>{requestSettled=true;return result;},error=>{requestSettled=true;throw error;});const [result]=await Promise.all([request,watchFormFillProgress(jobId,()=>requestSettled)]);renderFormFillProgress({status:'completed',completed:pageTotal,total:pageTotal});if(result.page){renderQuestionPage(result.page);notice('reviewNotice',`Page ${result.page.pageNumber-1} filled. Review the next page.`, 'success');}else{if(result.hasNext||result.errors?.length){btn.classList.remove('hidden');$('#submitFormBtn').classList.add('hidden');notice('reviewNotice',result.errors?.length?`Filled ${result.filled.length} fields. ${result.errors.length} field(s) need attention. Edit the answers and retry.`:'This page still has a Next step. Check required fields and continue when ready.','info');}else{btn.classList.add('hidden');if(result.readyToSubmit)$('#submitFormBtn').classList.remove('hidden');notice('reviewNotice',result.errors?.length?`Filled ${result.filled.length} fields. ${result.errors.length} field(s) could not be filled; check the notes and complete them manually.`:result.message,'success');}$('#reviewFooterText').textContent='The form has not been submitted. Review the answers in the opened form, then use the separate confirmation button or submit manually.';}if(result.errors?.length)toast(result.errors.map(e=>`${e.question}: ${e.error}`).join(' | '));}catch(err){renderFormFillProgress({status:'failed',completed:0,total:pageTotal});notice('reviewNotice',err.message,'error');}finally{btn.disabled=false;btn.textContent='Fill this page →';}});
 $('#submitFormBtn').addEventListener('click',async()=>{if(!state.job)return;if(!confirm('Submit this form now? This will send your answers to the website or form owner.'))return;const btn=$('#submitFormBtn');btn.disabled=true;btn.textContent='Submitting…';try{const result=await api('/api/forms/submit',{method:'POST',body:JSON.stringify({jobId:state.job,confirm:true})});notice('reviewNotice',result.message,result.success?'success':'info');state.job=null;btn.classList.add('hidden');toast(result.message);}catch(err){notice('reviewNotice',err.message,'error');}finally{btn.disabled=false;btn.textContent='Review and submit form';}});
 $('#closeJobBtn').addEventListener('click',async()=>{if(state.job){try{await api('/api/forms/close',{method:'POST',body:JSON.stringify({jobId:state.job})});}catch{}}state.job=null;$('#formReview').classList.remove('show');updateSetupRail();toast('Form session closed.');});
 function renderVault(){
@@ -853,6 +1304,18 @@ document.addEventListener('keydown',(event)=>{if((event.metaKey||event.ctrlKey)&
 $('#saveProfileBtn').addEventListener('click',async()=>{try{const profile=readProfileForm();const result=await api('/api/profile',{method:'PUT',body:JSON.stringify({profile,updatedAt:state.profileUpdatedAt})});state.profile=result.profile;state.profileUpdatedAt=result.updatedAt;renderProfileSummary();renderVault();updateSetupRail();toast('Profile saved.');notice('profileNotice','Your profile changes have been saved.','success');}catch(err){notice('profileNotice',err instanceof SyntaxError?'Advanced profile data is not valid JSON. Check brackets and commas.':err.message,'error');}});
 $('#resetProfileBtn').addEventListener('click',async()=>{try{const result=await api('/api/profile');state.profile=result.profile;state.profileUpdatedAt=result.updatedAt;state.documents=result.documents;renderProfileSummary();renderVault();renderFiles('fileList');renderUsage();clearNotice('profileNotice');}catch(err){notice('profileNotice',err.message,'error');}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.user){loadBackgroundTasks(true);if(state.formBatchId)pollFormBatch(state.formBatchId);else loadFormBatchHistory();}});
+$('#requestVerificationBtn').addEventListener('click',async()=>{
+  try{await api('/api/auth/email-verification/request',{method:'POST',body:JSON.stringify({})});notice('securityNotice','Verification email requested. Check the account inbox.','success');}
+  catch(error){notice('securityNotice',error.message,'error');}
+});
+$('#setupMfaBtn').addEventListener('click',async()=>{
+  try{const result=await api('/api/auth/mfa/setup',{method:'POST',body:JSON.stringify({})});$('#mfaSetupPanel').classList.remove('hidden');$('#mfaOtpauth').value=result.otpauth;notice('securityNotice','Authenticator setup ready. Scan the setup key or enter it manually, then verify a code.','info');}
+  catch(error){notice('securityNotice',error.message,'error');}
+});
+$('#enableMfaBtn').addEventListener('click',async()=>{
+  try{await api('/api/auth/mfa/enable',{method:'POST',body:JSON.stringify({code:$('#mfaCode').value})});$('#mfaSetupPanel').classList.add('hidden');$('#mfaCode').value='';notice('securityNotice','MFA enabled for future sign-ins.','success');}
+  catch(error){notice('securityNotice',error.message,'error');}
+});
 $('#exportDataBtn').addEventListener('click',async()=>{
   const button=$('#exportDataBtn');button.disabled=true;clearNotice('exportNotice');
   try{
@@ -873,13 +1336,154 @@ $('#year').textContent=new Date().getFullYear();
 $('#land-year').textContent=new Date().getFullYear();
 function initLandingMotion(){const revealItems=document.querySelectorAll('.reveal');if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver'in window)){revealItems.forEach(item=>item.classList.add('in-view'));return;}document.documentElement.classList.add('motion-ready');const observer=new IntersectionObserver((entries,instance)=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('in-view');instance.unobserve(entry.target);}});},{threshold:.12,rootMargin:'0px 0px -35px 0px'});revealItems.forEach(item=>observer.observe(item));}
 async function loadLandingPlans(){try{const {plans,proPrice,currency,paymentConfigured}=await api('/api/billing/plans');for(const id of ['free','pro','business']){const plan=plans.find(item=>item.id===id);if(!plan)continue;const runs=$(`#land-${id}-runs`);const docs=$(`#land-${id}-docs`);if(runs)runs.textContent=Number(plan.monthlyRuns).toLocaleString();if(docs)docs.textContent=Number(plan.monthlyDocuments).toLocaleString();}const billingAnswer=[...document.querySelectorAll('.land-faq details')].find(item=>item.querySelector('summary')?.textContent.includes('paid plans'))?.querySelector('p');if(paymentConfigured){$('#land-pro-price').innerHTML=`${escapeHtml(currency)} ${Number(proPrice).toLocaleString()} <small>/ 30 days</small>`;$('#land-pro-cta').disabled=false;$('#land-pro-cta').textContent='Sign in to view upgrade';$('#land-payment-note').textContent='Checkout is configured. Pro access is activated only after server-side payment verification.';if(billingAnswer)billingAnswer.textContent='Pro checkout is configured for this deployment. Payment is confirmed by the server before paid access is granted.';}else{$('#land-pro-price').textContent='Not available yet';$('#land-pro-cta').disabled=true;$('#land-pro-cta').textContent='Paid checkout unavailable';$('#land-payment-note').textContent='Paid checkout is not configured in this deployment. No payment will be accepted.';if(billingAnswer)billingAnswer.textContent='The app enforces its plan limits, but paid checkout is not configured in this deployment. No payment will be accepted.';}}catch(error){$('#land-pro-price').textContent='Price unavailable';$('#land-pro-cta').disabled=true;$('#land-payment-note').textContent=`Could not load plan configuration: ${error.message}`;}}
+async function ceoApi(route,options={}){
+  const response=await fetch(route,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){const error=new Error(data.error||`CEO request failed (${response.status})`);error.status=response.status;throw error;}
+  return data;
+}
+let ceoEventSource=null;
+function ceoSwitchView(view){
+  document.querySelectorAll('[data-ceo-view]').forEach(button=>button.classList.toggle('active',button.dataset.ceoView===view));
+  document.querySelectorAll('.ceo-view').forEach(panel=>panel.classList.toggle('active',panel.id===`ceo-view-${view}`));
+  const titles={overview:['Executive overview','Real account and system metrics'],users:['Users','Account directory and operational controls'],live:['Live operations','Redacted real-time platform events'],security:['Security','Account and platform security events'],support:['Support','Customer support cases'],audit:['Audit','Immutable CEO action records'],plans:['Plans & entitlements','Server-authorized feature overrides']};
+  $('#ceoPageTitle').textContent=titles[view][0];$('#ceoPageSub').textContent=titles[view][1];
+  if(view==='users')loadCeoUsers();
+  if(view==='security')loadCeoSecurity();
+  if(view==='support')loadCeoSupport();
+  if(view==='audit')loadCeoAudit();
+}
+function ceoFeedItem(title,detail,warning=false){
+  const item=document.createElement('div');item.className=`ceo-feed-item${warning?' warning':''}`;
+  item.innerHTML=`<strong>${escapeHtml(title)}</strong><small>${escapeHtml(detail)}</small>`;return item;
+}
+async function loadCeoOverview(){
+  const [overview,audit,security,operational]=await Promise.all([
+    ceoApi('/api/ceo/overview'),ceoApi('/api/ceo/audit?limit=20'),
+    ceoApi('/api/ceo/security-events?limit=20'),ceoApi('/api/ceo/operational-events?limit=20')
+  ]);
+  $('#ceoTotalUsers').textContent=overview.users?.total ?? '—';
+  $('#ceoProUsers').textContent=overview.users?.byPlan?.pro ?? 0;
+  $('#ceoActiveJobs').textContent='—';
+  $('#ceoAuditCount').textContent=audit.audit?.length||0;
+  const snapshot=$('#ceoOverviewSnapshot');snapshot.replaceChildren(
+    ceoFeedItem(`${overview.users?.byPlan?.free ?? 0} free accounts`,`${overview.users?.suspended ?? 0} suspended accounts`),
+    ceoFeedItem(`${overview.support?.openOrPending ?? 0} open support cases`,`Security events in 24h: ${overview.events24h?.security ?? 0}`),
+    ceoFeedItem('Billing metrics unavailable','Revenue values require verified payment-provider records')
+  );
+  const live=$('#ceoOverviewFeed');live.replaceChildren();
+  [...(operational.events||[]),(security.events||[])].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,20).forEach(row=>{
+    live.append(ceoFeedItem(row.event_type||row.action||'Platform event',`${row.created_at||''}${row.details_json?` · ${String(row.details_json).slice(0,140)}`:''}`,row.severity==='warning'||row.severity==='critical'));
+  });
+  if(!live.children.length)live.append(ceoFeedItem('No live operations recorded','The event log is empty.'));
+}
+async function loadCeoUsers(){
+  const params=new URLSearchParams({page:'1',limit:'50',search:$('#ceoUserSearch')?.value||'',plan:$('#ceoUserPlan')?.value||''});
+  const data=await ceoApi(`/api/ceo/users?${params}`);
+  const tbody=$('#ceoUserTable');tbody.replaceChildren();
+  for(const user of data.users){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><strong>${escapeHtml(user.name)}</strong><br><small>${escapeHtml(user.email)}</small></td><td>${escapeHtml(user.plan)}</td><td>${user.suspended_at?'Suspended':'Active'}</td><td>${user.mfa_enabled?'Enabled':'Disabled'}</td><td>${escapeHtml(new Date(user.created_at).toLocaleDateString())}</td><td><button type="button" data-ceo-suspend="${escapeHtml(user.id)}">${user.suspended_at?'Unsuspend':'Suspend'}</button></td>`;
+    tbody.append(tr);
+  }
+  if(!data.users.length){tbody.innerHTML='<tr><td colspan="6">No accounts matched this filter.</td></tr>';return;}
+  tbody.querySelectorAll('[data-ceo-suspend]').forEach(button=>button.addEventListener('click',async()=>{
+    const userId=button.dataset.ceoSuspend;const suspended=button.textContent==='Suspend';
+    const reason=prompt(suspended?'Reason for suspension:':'Reason for unsuspension:');
+    if(!reason)return;
+    try{await ceoApi(`/api/ceo/users/${encodeURIComponent(userId)}/${suspended?'suspend':'unsuspend'}`,{method:'POST',body:JSON.stringify({reason})});await loadCeoUsers();await loadCeoOverview();}
+    catch(error){alert(error.message);}
+  }));
+}
+async function loadCeoSecurity(){
+  const data=await ceoApi('/api/ceo/security-events?limit=100');
+  const feed=$('#ceoSecurityFeed');feed.replaceChildren();
+  for(const row of data.events||[]){feed.append(ceoFeedItem(row.event_type||'Security event',`${row.created_at||''} · ${String(row.details_json||row.details&&JSON.stringify(row.details)||'').slice(0,180)}`,row.severity==='warning'||row.severity==='critical'));}
+  if(!feed.children.length)feed.append(ceoFeedItem('No security events','The security event log is empty.'));
+}
+async function loadCeoSupport(){
+  const data=await ceoApi('/api/ceo/support/cases');
+  const feed=$('#ceoSupportList');feed.replaceChildren();
+  for(const item of data.cases||[])feed.append(ceoFeedItem(item.subject,`${item.status} · ${item.priority} · ${item.created_at}`));
+  if(!feed.children.length)feed.append(ceoFeedItem('No support cases','Create a case for an account or investigation.'));
+}
+async function loadCeoAudit(){
+  const data=await ceoApi('/api/ceo/audit?limit=100');
+  const feed=$('#ceoAuditFeed');feed.replaceChildren();
+  for(const row of data.audit||[]){feed.append(ceoFeedItem(row.action||'Founder action',`${row.created_at||''} · ${row.target_type||''}/${row.target_id||''}`));}
+  if(!feed.children.length)feed.append(ceoFeedItem('No CEO audit records','Protected founder actions will appear here.'));
+}
+function connectCeoEvents(){
+  if(ceoEventSource)ceoEventSource.close();
+  ceoEventSource=new EventSource('/api/ceo/events');
+  ceoEventSource.onopen=()=>{$('#ceoLiveStatus').textContent='Live operations connected';};
+  ceoEventSource.onerror=()=>{$('#ceoLiveStatus').textContent='Live operations reconnecting';};
+  ceoEventSource.onmessage=(event)=>{
+    let payload={};try{payload=JSON.parse(event.data);}catch{}
+    const feed=$('#ceoLiveFeed');if(!feed)return;
+    feed.prepend(ceoFeedItem(payload.category||payload.type||'Live event',`${payload.createdAt||payload.timestamp||''} · ${payload.accountId?'account event':'platform event'}`,payload.severity==='warning'||payload.severity==='critical'));
+  };
+}
+async function startCeoConsole(){
+  $('#ceoConsole').style.display='grid';
+  try{
+    const me=await ceoApi('/api/ceo/auth/me');
+    $('#ceoFounderName').textContent=me.founder.name;$('#ceoFounderRole').textContent=me.founder.roleName;
+    await loadCeoOverview();connectCeoEvents();
+  }catch(error){showCeoLogin(error.message);}
+}
+function showCeoLogin(message=''){
+  $('#ceoConsole').style.display='none';
+  if(location.pathname.startsWith('/ceo')){
+    location.replace('/app?auth=login&return=/ceo');
+  }
+}
+document.querySelectorAll('[data-ceo-view]').forEach(button=>button.addEventListener('click',()=>ceoSwitchView(button.dataset.ceoView)));
+$('#ceoLogoutBtn').addEventListener('click',async()=>{try{await ceoApi('/api/ceo/auth/logout',{method:'POST',body:JSON.stringify({})});}catch{}if(ceoEventSource)ceoEventSource.close();location.href='/app';});
+$('#ceoUserRefresh').addEventListener('click',loadCeoUsers);
+$('#ceoUserSearch').addEventListener('keydown',(event)=>{if(event.key==='Enter')loadCeoUsers();});
+$('#ceoUserPlan').addEventListener('change',loadCeoUsers);
+$('#ceoSupportCreate').addEventListener('click',async()=>{
+  const subject=$('#ceoSupportSubject').value.trim(),description=$('#ceoSupportDescription').value.trim();
+  if(!subject||!description)return;
+  try{await ceoApi('/api/ceo/support/cases',{method:'POST',body:JSON.stringify({subject,description,priority:'normal',status:'open'})});$('#ceoSupportSubject').value='';$('#ceoSupportDescription').value='';await loadCeoSupport();}
+  catch(error){alert(error.message);}
+});
+$('#ceoFeatureApply').addEventListener('click',async()=>{
+  const userId=$('#ceoFeatureUserId').value.trim(),featureId=$('#ceoFeatureId').value.trim(),reason=$('#ceoFeatureReason').value.trim();
+  if(!userId||!featureId||!reason){alert('User ID, feature ID and audit reason are required.');return;}
+  try{
+    await ceoApi(`/api/ceo/users/${encodeURIComponent(userId)}/features/${encodeURIComponent(featureId)}/override`,{method:'POST',body:JSON.stringify({enabled:$('#ceoFeatureEnabled').value==='true',reason})});
+    $('#ceoEntitlementFeed').replaceChildren(ceoFeedItem('Entitlement override saved',`Feature ${featureId} was updated for ${userId}.`));
+  }catch(error){$('#ceoEntitlementFeed').replaceChildren(ceoFeedItem('Entitlement update failed',error.message,true));}
+});
+if(document.documentElement.classList.contains('ceo-mode')){
+  const ceoHandoff=new URLSearchParams(location.search).get('handoff');
+  if(ceoHandoff){
+    ceoApi('/api/ceo/auth/unified-exchange',{method:'POST',body:JSON.stringify({handoffToken:ceoHandoff})})
+      .then(()=>{history.replaceState({},'', '/ceo');startCeoConsole();})
+      .catch(()=>showCeoLogin());
+  }else{
+    ceoApi('/api/ceo/auth/me').then(()=>startCeoConsole()).catch(()=>showCeoLogin());
+  }
+}
 loadAuthOptions();
 if(document.documentElement.classList.contains('marketing-mode')){initLandingMotion();loadLandingPlans();}
 if(document.documentElement.classList.contains('dashboard-mode')){(async()=>{
-  const params=new URLSearchParams(location.search),resetToken=new URLSearchParams(location.hash.slice(1)).get('reset');
+  const params=new URLSearchParams(location.search),hashParams=new URLSearchParams(location.hash.slice(1)),resetToken=hashParams.get('reset'),verificationToken=hashParams.get('verify'),teamToken=hashParams.get('team');
   if(resetToken){state.resetToken=resetToken;showAuth('reset');return;}
   try{
     await loadApp();
+    if(verificationToken){
+      try{await api('/api/auth/email-verification/confirm',{method:'POST',body:JSON.stringify({token:verificationToken})});toast('Email address verified.');}
+      catch(error){toast(error.message);}
+      history.replaceState({},'',location.pathname);
+    }
+    if(teamToken){
+      try{await api('/api/intelligence/team/accept',{method:'POST',body:JSON.stringify({token:teamToken})});toast('Team invitation accepted.');}
+      catch(error){toast(error.message);}
+      history.replaceState({},'',location.pathname);
+    }
     if(params.get('upgrade')==='pro')go('plans');
     const billing=params.get('billing');
     if(billing==='success'){toast('Payment verified. Your Pro access is active.');history.replaceState({},'',location.pathname);}
