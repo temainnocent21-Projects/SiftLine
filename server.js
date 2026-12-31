@@ -3541,6 +3541,7 @@ async function shutdown() {
   server.close();
   for (const job of jobs.values()) await job.browser.close().catch(() => {});
   db.close();
+  if (postgresPool) await postgresPool.end().catch((error) => console.error('PostgreSQL pool shutdown failed:', error.name));
   process.exit(0);
 }
 process.on('SIGINT', shutdown);
