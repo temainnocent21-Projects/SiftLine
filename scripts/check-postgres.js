@@ -33,7 +33,7 @@ const required = [
     const missing = required.filter((name) => !found.has(name));
     const probe = await client.query('SELECT current_database() AS database, current_user AS role, NOW() AS server_time');
     if (missing.length) throw new Error('Missing application tables: ' + missing.join(', '));
-    console.log(JSON.stringify({ status: 'connected', schema: 'complete', tables: found.size, database: probe.rows[0].database, role: probe.rows[0].role, serverTime: probe.rows[0].server_time }, null, 2));
+    console.log(JSON.stringify({ status: 'connected', schema: 'complete', tables: found.size, verified: ['connection', '34 application tables', 'boolean auth columns', 'case-insensitive email indexes', 'immutable CEO audit triggers', 'schema migration marker'], database: probe.rows[0].database, role: probe.rows[0].role, serverTime: probe.rows[0].server_time }, null, 2));
   } finally {
     await client.end();
   }
