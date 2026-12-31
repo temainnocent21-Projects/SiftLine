@@ -74,8 +74,11 @@ const required = [
       if (expiryTypes.get(table) !== 'bigint') throw new Error(`Session expiry column on ${table} must be BIGINT to store millisecond timestamps safely.`);
     }
 
-    const migration = await client.query('SELECT 1 FROM schema_migrations WHERE version = $1', ['001_complete_application_schema']);
-    if (migration.rowCount !== 1) throw new Error('Required schema migration marker is missing.');
+    const migration = await client.query('SELECT version FROM schema_migrations WHERE version = ANY($1::text[])', [['001_complete_application_schema', '002_session_expiry_bigint']]);
+    const appliedMigrations = new Set(migration.rows.map((row) => row.version));
+    for (const version of ['001_complete_application_schema', '002_session_expiry_bigint']) {
+      if (!appliedMigrations.has(version)) throw new Error('Required schema migration marker is missing: ' + version);
+    }
 
     const probe = await client.query('SELECT current_database() AS database, current_user AS role, NOW() AS server_time');
     console.log(JSON.stringify({
