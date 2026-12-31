@@ -147,6 +147,20 @@ test('document processing persists in the background and stays scoped to its acc
     body: JSON.stringify({ email: 'person@example.test' }),
   });
   assert.equal(resetSetup.response.status, 503);
+
+  const crossOriginMutation = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://attacker.example' },
+    body: JSON.stringify({ email: 'person@example.test' }),
+  });
+  assert.equal(crossOriginMutation.status, 403);
+  assert.equal((await crossOriginMutation.json()).code, 'ORIGIN_NOT_ALLOWED');
+  const sameOriginMutation = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: baseUrl },
+    body: JSON.stringify({ email: 'person@example.test' }),
+  });
+  assert.equal(sameOriginMutation.status, 503); // passed origin check; email provider is intentionally unconfigured
   const invalidReset = await api('', '/api/auth/reset-password', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
