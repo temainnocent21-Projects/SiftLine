@@ -89,9 +89,12 @@ test('document processing persists in the background and stays scoped to its acc
   }
 
   async function register(email) {
+    const tokenResponse = await fetch(`${baseUrl}/api/csrf-token`);
+    const tokenData = await tokenResponse.json();
+    const csrfCookie = tokenResponse.headers.get('set-cookie').split(';')[0];
     const response = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: csrfCookie, 'X-CSRF-Token': tokenData.csrfToken },
       body: JSON.stringify({ name: 'Jordan Sample', email, password: 'background-test-password' }),
     });
     assert.equal(response.status, 200);
@@ -99,9 +102,18 @@ test('document processing persists in the background and stays scoped to its acc
   }
 
   async function api(cookie, route, options = {}) {
+    const method = String(options.method || 'GET').toUpperCase();
+    let csrfHeaders = {};
+    let requestCookie = cookie;
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      const tokenResponse = await fetch(`${baseUrl}/api/csrf-token`, { headers: cookie ? { Cookie: cookie } : {} });
+      const tokenData = await tokenResponse.json();
+      csrfHeaders['X-CSRF-Token'] = tokenData.csrfToken;
+      if (!requestCookie) requestCookie = tokenResponse.headers.get('set-cookie').split(';')[0];
+    }
     const response = await fetch(`${baseUrl}${route}`, {
       ...options,
-      headers: { ...(options.headers || {}), Cookie: cookie },
+      headers: { ...(options.headers || {}), ...csrfHeaders, ...(requestCookie ? { Cookie: requestCookie } : {}) },
     });
     return { response, data: await response.json() };
   }
@@ -155,12 +167,22 @@ test('document processing persists in the background and stays scoped to its acc
   });
   assert.equal(crossOriginMutation.status, 403);
   assert.equal((await crossOriginMutation.json()).code, 'ORIGIN_NOT_ALLOWED');
-  const sameOriginMutation = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+  const sameOriginToken = await fetch(`${baseUrl}/api/csrf-token`);
+  const sameOriginTokenData = await sameOriginToken.json();
+  const sameOriginCookie = sameOriginToken.headers.get('set-cookie').split(';')[0];
+  const missingCsrf = await fetch(`${baseUrl}/api/auth/forgot-password`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: baseUrl },
+    headers: { 'Content-Type': 'application/json', Origin: baseUrl, Cookie: sameOriginCookie },
     body: JSON.stringify({ email: 'person@example.test' }),
   });
-  assert.equal(sameOriginMutation.status, 503); // passed origin check; email provider is intentionally unconfigured
+  assert.equal(missingCsrf.status, 403);
+  assert.equal((await missingCsrf.json()).code, 'CSRF_TOKEN_INVALID');
+  const sameOriginMutation = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: baseUrl, Cookie: sameOriginCookie, 'X-CSRF-Token': sameOriginTokenData.csrfToken },
+    body: JSON.stringify({ email: 'person@example.test' }),
+  });
+  assert.equal(sameOriginMutation.status, 503); // passed origin and CSRF checks; email provider is intentionally unconfigured
   const invalidReset = await api('', '/api/auth/reset-password', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
