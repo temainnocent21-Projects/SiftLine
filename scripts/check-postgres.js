@@ -64,6 +64,16 @@ const required = [
     const missingTriggers = ['ceo_audit_no_update', 'ceo_audit_no_delete'].filter((name) => !foundTriggers.has(name));
     if (missingTriggers.length) throw new Error('Missing immutable CEO audit triggers: ' + missingTriggers.join(', '));
 
+    const sessionExpiry = await client.query(
+      `SELECT table_name, data_type FROM information_schema.columns
+       WHERE table_schema = current_schema() AND table_name = ANY($1::text[]) AND column_name = 'expire'`,
+      [['sessions', 'founder_sessions']]
+    );
+    const expiryTypes = new Map(sessionExpiry.rows.map((row) => [row.table_name, row.data_type]));
+    for (const table of ['sessions', 'founder_sessions']) {
+      if (expiryTypes.get(table) !== 'bigint') throw new Error(`Session expiry column on ${table} must be BIGINT to store millisecond timestamps safely.`);
+    }
+
     const migration = await client.query('SELECT 1 FROM schema_migrations WHERE version = $1', ['001_complete_application_schema']);
     if (migration.rowCount !== 1) throw new Error('Required schema migration marker is missing.');
 
@@ -78,6 +88,7 @@ const required = [
         'BOOLEAN authentication columns',
         'case-insensitive email indexes',
         'immutable CEO audit triggers',
+        'BIGINT session expiry columns',
         'schema migration marker'
       ],
       database: probe.rows[0].database,
