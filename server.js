@@ -1157,6 +1157,38 @@ function mergeExtractedFacts(currentProfile, extractedProfile) {
   return cleanProfile(merged, emptyProfile(), []);
 }
 
+function persistExtractedEvidence(userId, profile, sourceDocuments, createdAt = nowIso()) {
+  const evidence = Array.isArray(profile?._evidence) ? profile._evidence : [];
+  if (!evidence.length || !sourceDocuments.length) return 0;
+  const documentsByName = new Map(sourceDocuments.map((document) => [path.basename(String(document.filename || document.name || '')).toLowerCase(), document]));
+  const insert = db.prepare(`INSERT INTO evidence_entries
+    (id,user_id,document_id,field_path,value_text,source_excerpt,confidence,review_status,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,'unreviewed',?,?)`);
+  let saved = 0;
+  for (const item of evidence.slice(-300)) {
+    const fieldPath = String(item.field || '').trim().slice(0, 200);
+    const valueText = String(item.value || '').trim().slice(0, 4000);
+    const sourceExcerpt = String(item.quote || '').trim().slice(0, 2000);
+    if (!fieldPath || !valueText || !sourceExcerpt) continue;
+    const sourceName = path.basename(String(item.source || '')).toLowerCase();
+    const sourceDocument = documentsByName.get(sourceName) || (sourceDocuments.length === 1 ? sourceDocuments[0] : null);
+    if (!sourceDocument?.id) continue;
+    const confidence = Number(item.confidence);
+    const safeConfidence = Number.isFinite(confidence) ? Math.max(0, Math.min(1, confidence)) : null;
+    const duplicate = db.prepare(`SELECT id FROM evidence_entries
+      WHERE user_id=? AND document_id=? AND field_path=? AND value_text=? AND source_excerpt=? LIMIT 1`)
+      .get(userId, sourceDocument.id, fieldPath, valueText, sourceExcerpt);
+    if (duplicate) continue;
+    insert.run(crypto.randomUUID(), userId, sourceDocument.id, fieldPath, valueText, sourceExcerpt, safeConfidence, createdAt, createdAt);
+    saved++;
+  }
+  if (saved) {
+    db.prepare('INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)')
+      .run(crypto.randomUUID(), userId, 'document_evidence_extracted', JSON.stringify({ count: saved, documentIds: sourceDocuments.map((document) => document.id) }), createdAt);
+  }
+  return saved;
+}
+
 function cleanupTemporaryFiles(files) {
   for (const file of files) {
     try {
@@ -1243,11 +1275,14 @@ async function processQueuedDocuments() {
           const insertDocument = db.prepare('INSERT INTO documents(id,user_id,filename,file_type,file_size,created_at) VALUES(?,?,?,?,?,?)');
           const insertUsage = db.prepare('INSERT INTO usage_events(id,user_id,event_type,created_at) VALUES(?,?,?,?)');
           const completedAt = nowIso();
-          for (const file of files) {
+          const savedDocuments = files.map((file) => {
             const name = String(file.name || 'document').slice(0, 255);
-            insertDocument.run(crypto.randomUUID(), task.user_id, path.basename(name), path.extname(name).toLowerCase(), Number(file.size) || 0, completedAt);
+            const document = { id: crypto.randomUUID(), filename: path.basename(name) };
+            insertDocument.run(document.id, task.user_id, document.filename, path.extname(name).toLowerCase(), Number(file.size) || 0, completedAt);
             insertUsage.run(crypto.randomUUID(), task.user_id, 'document_upload', completedAt);
-          }
+            return document;
+          });
+          persistExtractedEvidence(task.user_id, result.profile, savedDocuments, completedAt);
           db.prepare("UPDATE background_tasks SET status='completed',progress=100,payload_json=NULL,error_code=NULL,extraction_mode=?,updated_at=?,finished_at=? WHERE id=?")
             .run(result.mode, completedAt, completedAt, task.id);
           return true;
@@ -2072,7 +2107,13 @@ app.post('/api/documents', requireAuth, upload.array('files', 8), async (req, re
     const result = await extractProfileFromDocuments(parsed, getProfile(req.user.id));
     saveProfile(req.user.id, result.profile);
     const insert = db.prepare('INSERT INTO documents(id,user_id,filename,file_type,file_size,created_at) VALUES(?,?,?,?,?,?)');
-    for (const file of files) insert.run(crypto.randomUUID(), req.user.id, path.basename(file.originalname).slice(0, 255), path.extname(file.originalname).toLowerCase(), file.size, nowIso());
+    const uploadedAt = nowIso();
+    const savedDocuments = files.map((file) => {
+      const document = { id: crypto.randomUUID(), filename: path.basename(file.originalname).slice(0, 255) };
+      insert.run(document.id, req.user.id, document.filename, path.extname(file.originalname).toLowerCase(), file.size, uploadedAt);
+      return document;
+    });
+    persistExtractedEvidence(req.user.id, result.profile, savedDocuments, uploadedAt);
     addUsage(req.user.id, 'document_upload', files.length);
     const docs = db.prepare('SELECT id,filename,file_type,file_size,created_at FROM documents WHERE user_id=? ORDER BY created_at DESC').all(req.user.id);
     res.json({ profile: result.profile, documents: docs, extractionMode: result.mode, warning: result.warning || null });
