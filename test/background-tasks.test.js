@@ -89,9 +89,12 @@ test('document processing persists in the background and stays scoped to its acc
   }
 
   async function register(email) {
+    const tokenResponse = await fetch(`${baseUrl}/api/csrf-token`);
+    const tokenData = await tokenResponse.json();
+    const csrfCookie = tokenResponse.headers.get('set-cookie').split(';')[0];
     const response = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: csrfCookie, 'X-CSRF-Token': tokenData.csrfToken },
       body: JSON.stringify({ name: 'Jordan Sample', email, password: 'background-test-password' }),
     });
     assert.equal(response.status, 200);
@@ -99,9 +102,18 @@ test('document processing persists in the background and stays scoped to its acc
   }
 
   async function api(cookie, route, options = {}) {
+    const method = String(options.method || 'GET').toUpperCase();
+    let csrfHeaders = {};
+    let requestCookie = cookie;
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      const tokenResponse = await fetch(`${baseUrl}/api/csrf-token`, { headers: cookie ? { Cookie: cookie } : {} });
+      const tokenData = await tokenResponse.json();
+      csrfHeaders['X-CSRF-Token'] = tokenData.csrfToken;
+      if (!requestCookie) requestCookie = tokenResponse.headers.get('set-cookie').split(';')[0];
+    }
     const response = await fetch(`${baseUrl}${route}`, {
       ...options,
-      headers: { ...(options.headers || {}), Cookie: cookie },
+      headers: { ...(options.headers || {}), ...csrfHeaders, ...(requestCookie ? { Cookie: requestCookie } : {}) },
     });
     return { response, data: await response.json() };
   }
@@ -147,6 +159,30 @@ test('document processing persists in the background and stays scoped to its acc
     body: JSON.stringify({ email: 'person@example.test' }),
   });
   assert.equal(resetSetup.response.status, 503);
+
+  const crossOriginMutation = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://attacker.example' },
+    body: JSON.stringify({ email: 'person@example.test' }),
+  });
+  assert.equal(crossOriginMutation.status, 403);
+  assert.equal((await crossOriginMutation.json()).code, 'ORIGIN_NOT_ALLOWED');
+  const sameOriginToken = await fetch(`${baseUrl}/api/csrf-token`);
+  const sameOriginTokenData = await sameOriginToken.json();
+  const sameOriginCookie = sameOriginToken.headers.get('set-cookie').split(';')[0];
+  const missingCsrf = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: baseUrl, Cookie: sameOriginCookie },
+    body: JSON.stringify({ email: 'person@example.test' }),
+  });
+  assert.equal(missingCsrf.status, 403);
+  assert.equal((await missingCsrf.json()).code, 'CSRF_TOKEN_INVALID');
+  const sameOriginMutation = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: baseUrl, Cookie: sameOriginCookie, 'X-CSRF-Token': sameOriginTokenData.csrfToken },
+    body: JSON.stringify({ email: 'person@example.test' }),
+  });
+  assert.equal(sameOriginMutation.status, 503); // passed origin and CSRF checks; email provider is intentionally unconfigured
   const invalidReset = await api('', '/api/auth/reset-password', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -217,6 +253,11 @@ test('document processing persists in the background and stays scoped to its acc
   assert.equal(saved.data.profile.email, 'jordan@example.test');
   assert.equal(saved.data.documents.length, 1);
   assert.ok(saved.data.updatedAt);
+  const autoEvidence = await api(ownerCookie, '/api/intelligence/evidence');
+  assert.equal(autoEvidence.response.status, 200);
+  assert.ok(autoEvidence.data.entries.some((entry) => entry.field_path === 'email' && entry.value_text === 'jordan@example.test'));
+  assert.ok(autoEvidence.data.entries.every((entry) => entry.document_id && entry.source_filename === 'profile.txt'));
+  assert.ok(autoEvidence.data.entries.every((entry) => entry.source_excerpt && 'Jordan Sample jordan@example.test'.toLowerCase().includes(entry.source_excerpt.replace(/\\s+/g, ' ').trim().toLowerCase())));
 
   const withSkill = await api(ownerCookie, '/api/profile', {
     method: 'PUT',
@@ -279,6 +320,74 @@ test('document processing persists in the background and stays scoped to its acc
   const otherExport = await api(otherCookie, '/api/account/export');
   assert.equal(otherExport.data.documents.length, 0);
   assert.deepEqual(otherExport.data.savedWorkflows, []);
+
+  const evidenceId = crypto.randomUUID();
+  const evidenceDocId = crypto.randomUUID();
+  const evidenceDb = new Database(dbPath);
+  evidenceDb.prepare('INSERT INTO documents(id,user_id,filename,file_type,file_size,created_at) VALUES(?,?,?,?,?,?)')
+    .run(evidenceDocId, owner.userId, 'resume.txt', '.txt', 120, new Date().toISOString());
+  evidenceDb.close();
+  const evidenceCreate = await api(ownerCookie, '/api/intelligence/evidence', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fieldPath: 'experience.role', value: 'Software Developer', documentId: evidenceDocId, sourceExcerpt: 'Software Developer at Example', confidence: 0.92 }),
+  });
+  assert.equal(evidenceCreate.response.status, 201);
+  assert.equal(evidenceCreate.data.entry.reviewStatus, 'unreviewed');
+  const evidenceList = await api(ownerCookie, '/api/intelligence/evidence');
+  assert.equal(evidenceList.response.status, 200);
+  const evidenceForDoc = evidenceList.data.entries.filter((entry) => entry.document_id === evidenceDocId);
+  assert.equal(evidenceForDoc.length, 1);
+  assert.equal(evidenceForDoc[0].source_filename, 'resume.txt');
+  const conflictingEvidence = await api(ownerCookie, '/api/intelligence/evidence', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fieldPath: 'experience.role', value: 'Product Engineer', documentId: evidenceDocId, sourceExcerpt: 'Product Engineer at Example', confidence: 0.81 }),
+  });
+  assert.equal(conflictingEvidence.response.status, 201);
+  const withConflict = await api(ownerCookie, '/api/intelligence/evidence');
+  assert.ok(withConflict.data.conflicts.some((item) => item.fieldPath === 'experience.role' && item.distinctValues >= 2));
+  const evidenceReview = await api(ownerCookie, `/api/intelligence/evidence/${evidenceCreate.data.entry.id}/review`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'verified' }),
+  });
+  assert.equal(evidenceReview.response.status, 200);
+  assert.equal(evidenceReview.data.reviewStatus, 'verified');
+  const otherEvidence = await api(otherCookie, '/api/intelligence/evidence');
+  assert.equal(otherEvidence.response.status, 200);
+  assert.deepEqual(otherEvidence.data.entries, []);
+  const invalidEvidence = await api(ownerCookie, '/api/intelligence/evidence', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fieldPath: 'x', value: 'y', confidence: 2 }),
+  });
+  assert.equal(invalidEvidence.response.status, 400);
+  const foreignDocumentEvidence = await api(otherCookie, '/api/intelligence/evidence', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fieldPath: 'x', value: 'y', documentId: evidenceDocId }),
+  });
+  assert.equal(foreignDocumentEvidence.response.status, 404);
+
+  const reportId = crypto.randomUUID();
+  const reportTimestamp = new Date().toISOString();
+  const reportDb = new Database(dbPath);
+  reportDb.prepare('INSERT INTO submission_reports(id,user_id,job_id,destination,report_json,created_at) VALUES(?,?,?,?,?,?)')
+    .run(reportId, owner.userId, 'completed-job', 'https://example.com/application', JSON.stringify({
+      outcome: 'confirmed', actionSent: true, confirmationDetected: true, adapter: 'web', submittedAt: reportTimestamp,
+    }), reportTimestamp);
+  reportDb.close();
+  const ownerReports = await api(ownerCookie, '/api/intelligence/reports');
+  assert.equal(ownerReports.response.status, 200);
+  assert.equal(ownerReports.response.headers.get('cache-control'), 'no-store');
+  assert.equal(ownerReports.data.reports.length, 1);
+  assert.equal(ownerReports.data.reports[0].id, reportId);
+  assert.equal(ownerReports.data.reports[0].report.outcome, 'confirmed');
+  const otherReports = await api(otherCookie, '/api/intelligence/reports');
+  assert.equal(otherReports.response.status, 200);
+  assert.deepEqual(otherReports.data.reports, []);
+
   const crossAccountDelete = await api(otherCookie, `/api/form-templates/${workflowId}`, { method: 'DELETE' });
   assert.equal(crossAccountDelete.response.status, 404);
   const useWorkflow = await api(ownerCookie, `/api/form-templates/${workflowId}/use`, { method: 'POST', body: JSON.stringify({}) });
@@ -290,7 +399,7 @@ test('document processing persists in the background and stays scoped to its acc
   assert.equal(ownerExport.response.headers.get('cache-control'), 'no-store');
   assert.equal(ownerExport.data.schemaVersion, 1);
   assert.equal(ownerExport.data.savedWorkflows.length, 1);
-  assert.equal(ownerExport.data.documents.length, 1);
+  assert.equal(ownerExport.data.documents.length, 2);
   assert.equal(Object.prototype.hasOwnProperty.call(ownerExport.data.account, 'password_hash'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(ownerExport.data, 'sessions'), false);
   assert.equal(JSON.stringify(ownerExport.data).includes('background-test-password'), false);
@@ -320,9 +429,9 @@ test('document processing persists in the background and stays scoped to its acc
   const recoveredProfile = await api(ownerCookie, '/api/profile');
   assert.equal(recoveredProfile.data.profile.email, 'jordan@example.test');
   assert.equal(recoveredProfile.data.profile.phone, '+256 701 234567');
-  assert.equal(recoveredProfile.data.documents.length, 2);
+  assert.equal(recoveredProfile.data.documents.length, 3);
   const recoveredExport = await api(ownerCookie, '/api/account/export');
-  assert.equal(recoveredExport.data.documents.length, 2);
+  assert.equal(recoveredExport.data.documents.length, 3);
   assert.equal(recoveredExport.data.backgroundTasks.length, 3);
   assert.equal(Object.prototype.hasOwnProperty.call(recoveredExport.data.backgroundTasks[0], 'payload_json'), false);
 });

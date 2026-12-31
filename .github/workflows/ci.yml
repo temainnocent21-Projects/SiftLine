@@ -1,0 +1,52 @@
+name: SiftLine CI
+
+on:
+  push:
+    branches: [main, competitive-v1-foundation]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Syntax, SQLite and PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: siftline
+          POSTGRES_PASSWORD: siftline_ci_password
+          POSTGRES_DB: siftline_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U siftline -d siftline_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://siftline:siftline_ci_password@localhost:5432/siftline_test
+      PGSSL: 'false'
+      SIFTL_RUN_POSTGRES_INTEGRATION: '1'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Apply PostgreSQL schema
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/postgres-schema.sql
+      - name: Verify PostgreSQL schema and connection
+        run: npm run db:verify
+      - name: Run application integration tests
+        run: npm test

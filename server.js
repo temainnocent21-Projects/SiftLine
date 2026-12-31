@@ -13,6 +13,8 @@ const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const Database = require('better-sqlite3');
+const { Pool } = require('pg');
+const PostgresSessionStore = require('./lib/postgres-session-store');
 const { chromium } = require('playwright');
 const { OpenAI } = require('openai');
 const { parse: parseCsv } = require('csv-parse/sync');
@@ -28,6 +30,17 @@ const DB_PATH = path.resolve(process.env.DB_PATH || path.join(DATA_DIR, 'formbot
 const SESSION_SECRET = process.env.SESSION_SECRET || '';
 const CEO_SESSION_SECRET = process.env.CEO_SESSION_SECRET || SESSION_SECRET || 'local-ceo-development-only-change-this-secret';
 const CEO_COOKIE_NAME = process.env.CEO_COOKIE_NAME || 'siftline_ceo.sid';
+const SESSION_STORE_BACKEND = String(process.env.SESSION_STORE_BACKEND || 'sqlite').trim().toLowerCase();
+if (!['sqlite', 'postgres'].includes(SESSION_STORE_BACKEND)) throw new Error('SESSION_STORE_BACKEND must be sqlite or postgres.');
+if (SESSION_STORE_BACKEND === 'postgres' && !process.env.DATABASE_URL) throw new Error('DATABASE_URL is required when SESSION_STORE_BACKEND=postgres.');
+const postgresPool = SESSION_STORE_BACKEND === 'postgres' ? new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.PGSSL === 'false' ? false : { rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED !== 'false' },
+  max: Number(process.env.PG_POOL_MAX || 10),
+  idleTimeoutMillis: Number(process.env.PG_IDLE_TIMEOUT_MS || 30000),
+  connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT_MS || 10000),
+  application_name: 'siftline-session-store'
+}) : null;
 const APP_URL = (process.env.APP_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const MAX_DOCUMENT_CHARS = 90000;
 const MAX_FORM_BATCH_ROWS = 500;
@@ -199,6 +212,19 @@ db.exec(`
     report_json TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS evidence_entries (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    document_id TEXT REFERENCES documents(id) ON DELETE SET NULL,
+    field_path TEXT NOT NULL,
+    value_text TEXT NOT NULL,
+    source_excerpt TEXT NOT NULL DEFAULT '',
+    confidence REAL,
+    review_status TEXT NOT NULL DEFAULT 'unreviewed' CHECK(review_status IN ('unreviewed', 'verified', 'corrected', 'rejected')),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_evidence_user_updated ON evidence_entries(user_id, updated_at DESC);
   CREATE TABLE IF NOT EXISTS workspace_audit (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -450,7 +476,7 @@ app.use(express.json({ limit: '1mb', verify: (req, _res, buffer) => { req.rawBod
 app.use(session({
   name: 'siftline.sid',
   secret: SESSION_SECRET || 'local-development-only-change-this-secret',
-  store: new SQLiteSessionStore(),
+  store: postgresPool ? new PostgresSessionStore(postgresPool, { table: 'sessions', defaultTtlMs: 7 * 24 * 60 * 60 * 1000 }) : new SQLiteSessionStore(),
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -460,6 +486,51 @@ app.use(session({
     maxAge: 7 * 24 * 60 * 60 * 1000,
   },
 }));
+
+/*
+ * Reject cross-origin browser mutations before they reach authenticated routes.
+ * Requests without Origin remain available to non-browser API clients; browser
+ * cookies are additionally protected by SameSite=Lax. Configure APP_URL to the
+ * canonical public origin in production.
+ */
+const configuredAppOrigin = (() => {
+  try { return new URL(APP_URL).origin; } catch { return ''; }
+})();
+function issueCsrfToken(req, res) {
+  if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+  res.set('Cache-Control', 'no-store').json({ csrfToken: req.session.csrfToken });
+}
+
+function csrfProtection(req, res, next) {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+  const supplied = req.get('x-csrf-token') || '';
+  const expected = req.session && req.session.csrfToken;
+  if (typeof expected !== 'string' || !supplied || supplied.length !== expected.length) {
+    return res.status(403).json({ error: 'A valid CSRF token is required.', code: 'CSRF_TOKEN_INVALID' });
+  }
+  const suppliedBuffer = Buffer.from(supplied);
+  const expectedBuffer = Buffer.from(expected);
+  if (suppliedBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)) {
+    return res.status(403).json({ error: 'A valid CSRF token is required.', code: 'CSRF_TOKEN_INVALID' });
+  }
+  next();
+}
+
+app.use('/api', (req, res, next) => {
+  if (req.path === '/billing/webhook') return next(); // server-to-server signed webhook
+  if (req.path === '/ceo' || req.path.startsWith('/ceo/')) return next(); // CEO uses its own session and token
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    const origin = req.get('origin');
+    if (origin) {
+      let requestOrigin;
+      try { requestOrigin = new URL(origin).origin; } catch { requestOrigin = ''; }
+      if (!configuredAppOrigin || requestOrigin !== configuredAppOrigin) {
+        return res.status(403).json({ error: 'This request origin is not allowed.', code: 'ORIGIN_NOT_ALLOWED' });
+      }
+    }
+  }
+  csrfProtection(req, res, next);
+});
 
 class FounderSessionStore extends session.Store {
   get(sid, callback) {
@@ -488,7 +559,7 @@ class FounderSessionStore extends session.Store {
 const ceoSessionMiddleware = session({
   name: CEO_COOKIE_NAME,
   secret: CEO_SESSION_SECRET,
-  store: new FounderSessionStore(),
+  store: postgresPool ? new PostgresSessionStore(postgresPool, { table: 'founder_sessions', defaultTtlMs: 12 * 60 * 60 * 1000 }) : new FounderSessionStore(),
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -503,6 +574,7 @@ const { rateLimit } = require('express-rate-limit');
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-8', legacyHeaders: false });
 const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false });
 app.use('/api', apiLimiter);
+app.get('/api/csrf-token', issueCsrfToken);
 const storage = multer.diskStorage({
   destination: (_req, _file, callback) => callback(null, TEMP_DIR),
   filename: (_req, file, callback) => callback(null, `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`),
@@ -1122,6 +1194,41 @@ function mergeExtractedFacts(currentProfile, extractedProfile) {
   return cleanProfile(merged, emptyProfile(), []);
 }
 
+function persistExtractedEvidence(userId, profile, sourceDocuments, createdAt = nowIso()) {
+  const evidence = Array.isArray(profile?._evidence) ? profile._evidence : [];
+  if (!evidence.length || !sourceDocuments.length) return 0;
+  const documentsByName = new Map(sourceDocuments.map((document) => [path.basename(String(document.filename || document.name || '')).toLowerCase(), document]));
+  const insert = db.prepare(`INSERT INTO evidence_entries
+    (id,user_id,document_id,field_path,value_text,source_excerpt,confidence,review_status,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,'unreviewed',?,?)`);
+  let saved = 0;
+  for (const item of evidence.slice(-300)) {
+    const fieldPath = String(item.field || '').trim().slice(0, 200);
+    const valueText = String(item.value || '').trim().slice(0, 4000);
+    const sourceExcerpt = String(item.quote || '').trim().slice(0, 2000);
+    if (!fieldPath || !valueText || !sourceExcerpt) continue;
+    const sourceName = path.basename(String(item.source || '')).toLowerCase();
+    const sourceDocument = documentsByName.get(sourceName) || (sourceDocuments.length === 1 ? sourceDocuments[0] : null);
+    if (!sourceDocument?.id) continue;
+    const sourceText = String(sourceDocument.text || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+    const normalizedQuote = sourceExcerpt.replace(/\\s+/g, ' ').trim().toLowerCase();
+    if (!sourceText || !normalizedQuote || !sourceText.includes(normalizedQuote)) continue;
+    const confidence = Number(item.confidence);
+    const safeConfidence = Number.isFinite(confidence) ? Math.max(0, Math.min(1, confidence)) : null;
+    const duplicate = db.prepare(`SELECT id FROM evidence_entries
+      WHERE user_id=? AND document_id=? AND field_path=? AND value_text=? AND source_excerpt=? LIMIT 1`)
+      .get(userId, sourceDocument.id, fieldPath, valueText, sourceExcerpt);
+    if (duplicate) continue;
+    insert.run(crypto.randomUUID(), userId, sourceDocument.id, fieldPath, valueText, sourceExcerpt, safeConfidence, createdAt, createdAt);
+    saved++;
+  }
+  if (saved) {
+    db.prepare('INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)')
+      .run(crypto.randomUUID(), userId, 'document_evidence_extracted', JSON.stringify({ count: saved, documentIds: sourceDocuments.map((document) => document.id) }), createdAt);
+  }
+  return saved;
+}
+
 function cleanupTemporaryFiles(files) {
   for (const file of files) {
     try {
@@ -1208,11 +1315,14 @@ async function processQueuedDocuments() {
           const insertDocument = db.prepare('INSERT INTO documents(id,user_id,filename,file_type,file_size,created_at) VALUES(?,?,?,?,?,?)');
           const insertUsage = db.prepare('INSERT INTO usage_events(id,user_id,event_type,created_at) VALUES(?,?,?,?)');
           const completedAt = nowIso();
-          for (const file of files) {
+          const savedDocuments = files.map((file, index) => {
             const name = String(file.name || 'document').slice(0, 255);
-            insertDocument.run(crypto.randomUUID(), task.user_id, path.basename(name), path.extname(name).toLowerCase(), Number(file.size) || 0, completedAt);
+            const document = { id: crypto.randomUUID(), filename: path.basename(name), text: parsed[index]?.text || '' };
+            insertDocument.run(document.id, task.user_id, document.filename, path.extname(name).toLowerCase(), Number(file.size) || 0, completedAt);
             insertUsage.run(crypto.randomUUID(), task.user_id, 'document_upload', completedAt);
-          }
+            return document;
+          });
+          persistExtractedEvidence(task.user_id, result.profile, savedDocuments, completedAt);
           db.prepare("UPDATE background_tasks SET status='completed',progress=100,payload_json=NULL,error_code=NULL,extraction_mode=?,updated_at=?,finished_at=? WHERE id=?")
             .run(result.mode, completedAt, completedAt, task.id);
           return true;
@@ -2037,7 +2147,13 @@ app.post('/api/documents', requireAuth, upload.array('files', 8), async (req, re
     const result = await extractProfileFromDocuments(parsed, getProfile(req.user.id));
     saveProfile(req.user.id, result.profile);
     const insert = db.prepare('INSERT INTO documents(id,user_id,filename,file_type,file_size,created_at) VALUES(?,?,?,?,?,?)');
-    for (const file of files) insert.run(crypto.randomUUID(), req.user.id, path.basename(file.originalname).slice(0, 255), path.extname(file.originalname).toLowerCase(), file.size, nowIso());
+    const uploadedAt = nowIso();
+    const savedDocuments = files.map((file, index) => {
+      const document = { id: crypto.randomUUID(), filename: path.basename(file.originalname).slice(0, 255), text: parsed[index]?.text || '' };
+      insert.run(document.id, req.user.id, document.filename, path.extname(file.originalname).toLowerCase(), file.size, uploadedAt);
+      return document;
+    });
+    persistExtractedEvidence(req.user.id, result.profile, savedDocuments, uploadedAt);
     addUsage(req.user.id, 'document_upload', files.length);
     const docs = db.prepare('SELECT id,filename,file_type,file_size,created_at FROM documents WHERE user_id=? ORDER BY created_at DESC').all(req.user.id);
     res.json({ profile: result.profile, documents: docs, extractionMode: result.mode, warning: result.warning || null });
@@ -2711,19 +2827,127 @@ app.post('/api/forms/submit', requireAuth, async (req, res) => {
       ORDER BY resolved_at DESC LIMIT 1`).get(req.user.id, destination);
     if (!approval) return res.status(409).json({ error: 'Production submission approval is required before this form can be submitted.' });
   }
+  let actionSent = false;
   try {
     const currentState = await pageState(job.page, job.adapter);
     if (!currentState.hasSubmit) return res.status(400).json({ error: 'No supported Submit button is visible. Complete required fields manually and check whether the website uses a custom submission control.' });
     const submit = job.adapter === 'google' ? findRoleButton(job.page, 'Submit') : job.page.locator('[data-formsift-action="submit"]').first();
     await submit.click();
+    actionSent = true;
     await job.page.waitForTimeout(1600);
     const pageText = (await job.page.locator('body').innerText()).slice(0, 7000);
     const success = /your response has been recorded|response has been submitted|thank you for submitting|application (was )?submitted|submission successful|we have received your application|thank you for your application/i.test(pageText);
+    const submittedAt = nowIso();
+    let destination = 'unknown';
+    try {
+      const parsed = new URL(job.sourceUrl || job.page.url());
+      destination = parsed.origin + parsed.pathname;
+    } catch {}
+    const report = {
+      outcome: success ? 'confirmed' : 'unverified',
+      actionSent: true,
+      confirmationDetected: success,
+      adapter: job.adapter,
+      pageTitle: String(job.title || '').slice(0, 200),
+      submittedAt,
+      note: success ? 'A submission confirmation was detected on the destination page.' : 'The submit action was sent, but SiftLine could not verify a confirmation. Check the destination or your email.',
+    };
+    const reportId = crypto.randomUUID();
+    const saveReport = db.transaction(() => {
+      db.prepare('INSERT INTO submission_reports(id,user_id,job_id,destination,report_json,created_at) VALUES(?,?,?,?,?,?)')
+        .run(reportId, req.user.id, job.id, destination, JSON.stringify(report), submittedAt);
+      db.prepare('INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)')
+        .run(crypto.randomUUID(), req.user.id, 'form_submission_' + report.outcome, JSON.stringify({ reportId, destination, adapter: job.adapter, confirmationDetected: success }), submittedAt);
+    });
+    saveReport();
     await job.browser.close().catch(() => {});
     jobs.delete(job.id);
     addUsage(req.user.id, 'form_submit');
-    res.json({ success, message: success ? 'The website displayed a submission confirmation.' : 'The submit action was sent. The website did not display a confirmation SiftLine could verify; check the destination page or your email.' });
-  } catch (error) { res.status(500).json({ error: error.message || 'Submission failed.' }); }
+    res.json({ success, reportId, report, message: report.note });
+  } catch (error) {
+    if (actionSent) {
+      const failedAt = nowIso();
+      let destination = 'unknown';
+      try {
+        const parsed = new URL(job.sourceUrl || job.page.url());
+        destination = parsed.origin + parsed.pathname;
+      } catch {}
+      const report = { outcome: 'execution_error', actionSent: true, confirmationDetected: false, adapter: job.adapter, submittedAt: failedAt, note: 'The submit action was sent, but an execution error prevented confirmation.' };
+      const reportId = crypto.randomUUID();
+      db.prepare('INSERT INTO submission_reports(id,user_id,job_id,destination,report_json,created_at) VALUES(?,?,?,?,?,?)')
+        .run(reportId, req.user.id, job.id, destination, JSON.stringify(report), failedAt);
+      db.prepare('INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)')
+        .run(crypto.randomUUID(), req.user.id, 'form_submission_execution_error', JSON.stringify({ reportId, destination, adapter: job.adapter }), failedAt);
+    }
+    res.status(500).json({ error: 'Submission could not be verified. Check the destination before attempting another submission.' });
+  }
+});
+
+app.get('/api/intelligence/evidence', requireAuth, (req, res) => {
+  const entries = db.prepare(`SELECT e.id,e.document_id,e.field_path,e.value_text,e.source_excerpt,e.confidence,e.review_status,e.created_at,e.updated_at,
+    d.filename AS source_filename FROM evidence_entries e
+    LEFT JOIN documents d ON d.id=e.document_id AND d.user_id=e.user_id
+    WHERE e.user_id=? ORDER BY e.updated_at DESC LIMIT 200`).all(req.user.id);
+  const byField = new Map();
+  for (const entry of entries) {
+    const key = String(entry.field_path || '').trim().toLowerCase();
+    if (!key) continue;
+    if (!byField.has(key)) byField.set(key, new Map());
+    const values = byField.get(key);
+    const valueKey = String(entry.value_text || '').trim().toLowerCase();
+    if (valueKey) values.set(valueKey, (values.get(valueKey) || 0) + 1);
+  }
+  const conflicts = [...byField.entries()]
+    .filter(([, values]) => values.size > 1)
+    .map(([fieldPath, values]) => ({ fieldPath, distinctValues: values.size }));
+  res.set('Cache-Control', 'no-store');
+  res.json({ entries, conflicts });
+});
+
+app.post('/api/intelligence/evidence', requireAuth, (req, res) => {
+  const fieldPath = String(req.body.fieldPath || '').trim().slice(0, 200);
+  const valueText = String(req.body.value || '').trim().slice(0, 4000);
+  const sourceExcerpt = String(req.body.sourceExcerpt || '').trim().slice(0, 2000);
+  const documentId = req.body.documentId ? String(req.body.documentId).slice(0, 100) : null;
+  const confidence = req.body.confidence == null ? null : Number(req.body.confidence);
+  if (!fieldPath || !valueText) return res.status(400).json({ error: 'fieldPath and value are required.' });
+  if (confidence !== null && (!Number.isFinite(confidence) || confidence < 0 || confidence > 1)) {
+    return res.status(400).json({ error: 'confidence must be a number between 0 and 1.' });
+  }
+  if (documentId && !db.prepare('SELECT id FROM documents WHERE id=? AND user_id=?').get(documentId, req.user.id)) {
+    return res.status(404).json({ error: 'Source document not found.' });
+  }
+  const id = crypto.randomUUID();
+  const timestamp = nowIso();
+  db.prepare(`INSERT INTO evidence_entries(id,user_id,document_id,field_path,value_text,source_excerpt,confidence,review_status,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,'unreviewed',?,?)`)
+    .run(id, req.user.id, documentId, fieldPath, valueText, sourceExcerpt, confidence, timestamp, timestamp);
+  db.prepare('INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)')
+    .run(crypto.randomUUID(), req.user.id, 'evidence_created', JSON.stringify({ evidenceId: id, fieldPath, hasSourceDocument: Boolean(documentId) }), timestamp);
+  res.status(201).set('Cache-Control', 'no-store').json({ entry: { id, documentId, fieldPath, value: valueText, sourceExcerpt, confidence, reviewStatus: 'unreviewed', createdAt: timestamp, updatedAt: timestamp } });
+});
+
+app.patch('/api/intelligence/evidence/:id/review', requireAuth, (req, res) => {
+  const status = String(req.body.status || '');
+  if (!['verified', 'corrected', 'rejected'].includes(status)) {
+    return res.status(400).json({ error: 'status must be verified, corrected, or rejected.' });
+  }
+  const timestamp = nowIso();
+  const result = db.prepare('UPDATE evidence_entries SET review_status=?,updated_at=? WHERE id=? AND user_id=?')
+    .run(status, timestamp, String(req.params.id || ''), req.user.id);
+  if (!result.changes) return res.status(404).json({ error: 'Evidence entry not found.' });
+  db.prepare('INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)')
+    .run(crypto.randomUUID(), req.user.id, 'evidence_reviewed', JSON.stringify({ evidenceId: req.params.id, status }), timestamp);
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, id: req.params.id, reviewStatus: status, updatedAt: timestamp });
+});
+
+app.get('/api/intelligence/reports', requireAuth, (req, res) => {
+  const reports = db.prepare('SELECT id,destination,report_json,created_at FROM submission_reports WHERE user_id=? ORDER BY created_at DESC LIMIT 50')
+    .all(req.user.id)
+    .map((row) => ({ id: row.id, destination: row.destination, report: safeJson(row.report_json, {}), createdAt: row.created_at }));
+  res.set('Cache-Control', 'no-store');
+  res.json({ reports });
 });
 
 app.post('/api/forms/close', requireAuth, async (req, res) => {
@@ -2975,7 +3199,8 @@ app.delete('/api/account', requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
-app.use('/api/ceo', ceoSessionMiddleware);
+app.get('/api/ceo/csrf-token', ceoSessionMiddleware, issueCsrfToken);
+app.use('/api/ceo', ceoSessionMiddleware, csrfProtection);
 
 function requireFounder(req, res, next) {
   const founderId = req.session?.founderId;
@@ -3309,7 +3534,15 @@ setInterval(async () => {
     if (job.createdAt < cutoff) { await job.browser.close().catch(() => {}); jobs.delete(id); }
   }
   cleanupExpiredFormBatches();
-  db.prepare('DELETE FROM sessions WHERE expire < ?').run(Date.now());
+  if (postgresPool) {
+    Promise.all([
+      new PostgresSessionStore(postgresPool, { table: 'sessions' }).pruneExpired(),
+      new PostgresSessionStore(postgresPool, { table: 'founder_sessions' }).pruneExpired()
+    ]).catch((error) => console.error('PostgreSQL session cleanup failed:', error.name));
+  } else {
+    db.prepare('DELETE FROM sessions WHERE expire < ?').run(Date.now());
+    db.prepare('DELETE FROM founder_sessions WHERE expire < ?').run(Date.now());
+  }
   applyRetentionPolicies();
 }, 5 * 60 * 1000).unref();
 
@@ -3333,6 +3566,7 @@ async function shutdown() {
   server.close();
   for (const job of jobs.values()) await job.browser.close().catch(() => {});
   db.close();
+  if (postgresPool) await postgresPool.end().catch((error) => console.error('PostgreSQL pool shutdown failed:', error.name));
   process.exit(0);
 }
 process.on('SIGINT', shutdown);
