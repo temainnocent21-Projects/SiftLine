@@ -31,6 +31,7 @@ jobs:
     env:
       DATABASE_URL: postgres://siftline:siftline_ci_password@localhost:5432/siftline_test
       PGSSL: 'false'
+      SIFTL_RUN_POSTGRES_INTEGRATION: '1'
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
