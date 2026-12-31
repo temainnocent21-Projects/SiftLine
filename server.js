@@ -1173,6 +1173,9 @@ function persistExtractedEvidence(userId, profile, sourceDocuments, createdAt = 
     const sourceName = path.basename(String(item.source || '')).toLowerCase();
     const sourceDocument = documentsByName.get(sourceName) || (sourceDocuments.length === 1 ? sourceDocuments[0] : null);
     if (!sourceDocument?.id) continue;
+    const sourceText = String(sourceDocument.text || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+    const normalizedQuote = sourceExcerpt.replace(/\\s+/g, ' ').trim().toLowerCase();
+    if (!sourceText || !normalizedQuote || !sourceText.includes(normalizedQuote)) continue;
     const confidence = Number(item.confidence);
     const safeConfidence = Number.isFinite(confidence) ? Math.max(0, Math.min(1, confidence)) : null;
     const duplicate = db.prepare(`SELECT id FROM evidence_entries
@@ -1275,9 +1278,9 @@ async function processQueuedDocuments() {
           const insertDocument = db.prepare('INSERT INTO documents(id,user_id,filename,file_type,file_size,created_at) VALUES(?,?,?,?,?,?)');
           const insertUsage = db.prepare('INSERT INTO usage_events(id,user_id,event_type,created_at) VALUES(?,?,?,?)');
           const completedAt = nowIso();
-          const savedDocuments = files.map((file) => {
+          const savedDocuments = files.map((file, index) => {
             const name = String(file.name || 'document').slice(0, 255);
-            const document = { id: crypto.randomUUID(), filename: path.basename(name) };
+            const document = { id: crypto.randomUUID(), filename: path.basename(name), text: parsed[index]?.text || '' };
             insertDocument.run(document.id, task.user_id, document.filename, path.extname(name).toLowerCase(), Number(file.size) || 0, completedAt);
             insertUsage.run(crypto.randomUUID(), task.user_id, 'document_upload', completedAt);
             return document;
@@ -2108,8 +2111,8 @@ app.post('/api/documents', requireAuth, upload.array('files', 8), async (req, re
     saveProfile(req.user.id, result.profile);
     const insert = db.prepare('INSERT INTO documents(id,user_id,filename,file_type,file_size,created_at) VALUES(?,?,?,?,?,?)');
     const uploadedAt = nowIso();
-    const savedDocuments = files.map((file) => {
-      const document = { id: crypto.randomUUID(), filename: path.basename(file.originalname).slice(0, 255) };
+    const savedDocuments = files.map((file, index) => {
+      const document = { id: crypto.randomUUID(), filename: path.basename(file.originalname).slice(0, 255), text: parsed[index]?.text || '' };
       insert.run(document.id, req.user.id, document.filename, path.extname(file.originalname).toLowerCase(), file.size, uploadedAt);
       return document;
     });
