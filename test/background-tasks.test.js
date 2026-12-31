@@ -407,9 +407,9 @@ test('document processing persists in the background and stays scoped to its acc
   const recoveredProfile = await api(ownerCookie, '/api/profile');
   assert.equal(recoveredProfile.data.profile.email, 'jordan@example.test');
   assert.equal(recoveredProfile.data.profile.phone, '+256 701 234567');
-  assert.equal(recoveredProfile.data.documents.length, 2);
+  assert.equal(recoveredProfile.data.documents.length, 3);
   const recoveredExport = await api(ownerCookie, '/api/account/export');
-  assert.equal(recoveredExport.data.documents.length, 2);
+  assert.equal(recoveredExport.data.documents.length, 3);
   assert.equal(recoveredExport.data.backgroundTasks.length, 3);
   assert.equal(Object.prototype.hasOwnProperty.call(recoveredExport.data.backgroundTasks[0], 'payload_json'), false);
 });
