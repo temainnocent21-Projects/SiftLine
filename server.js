@@ -516,7 +516,6 @@ function csrfProtection(req, res, next) {
   next();
 }
 
-app.get('/api/csrf-token', issueCsrfToken);
 app.use('/api', (req, res, next) => {
   if (req.path === '/billing/webhook') return next(); // server-to-server signed webhook
   if (req.path === '/ceo' || req.path.startsWith('/ceo/')) return next(); // CEO uses its own session and token
@@ -575,6 +574,7 @@ const { rateLimit } = require('express-rate-limit');
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-8', legacyHeaders: false });
 const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false });
 app.use('/api', apiLimiter);
+app.get('/api/csrf-token', issueCsrfToken);
 const storage = multer.diskStorage({
   destination: (_req, _file, callback) => callback(null, TEMP_DIR),
   filename: (_req, file, callback) => callback(null, `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`),
