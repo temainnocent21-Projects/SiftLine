@@ -231,6 +231,10 @@ test('document processing persists in the background and stays scoped to its acc
   assert.equal(saved.data.profile.email, 'jordan@example.test');
   assert.equal(saved.data.documents.length, 1);
   assert.ok(saved.data.updatedAt);
+  const autoEvidence = await api(ownerCookie, '/api/intelligence/evidence');
+  assert.equal(autoEvidence.response.status, 200);
+  assert.ok(autoEvidence.data.entries.some((entry) => entry.field_path === 'email' && entry.value_text === 'jordan@example.test'));
+  assert.ok(autoEvidence.data.entries.every((entry) => entry.document_id && entry.source_filename === 'profile.txt'));
 
   const withSkill = await api(ownerCookie, '/api/profile', {
     method: 'PUT',
