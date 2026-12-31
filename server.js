@@ -2848,8 +2848,20 @@ app.get('/api/intelligence/evidence', requireAuth, (req, res) => {
     d.filename AS source_filename FROM evidence_entries e
     LEFT JOIN documents d ON d.id=e.document_id AND d.user_id=e.user_id
     WHERE e.user_id=? ORDER BY e.updated_at DESC LIMIT 200`).all(req.user.id);
+  const byField = new Map();
+  for (const entry of entries) {
+    const key = String(entry.field_path || '').trim().toLowerCase();
+    if (!key) continue;
+    if (!byField.has(key)) byField.set(key, new Map());
+    const values = byField.get(key);
+    const valueKey = String(entry.value_text || '').trim().toLowerCase();
+    if (valueKey) values.set(valueKey, (values.get(valueKey) || 0) + 1);
+  }
+  const conflicts = [...byField.entries()]
+    .filter(([, values]) => values.size > 1)
+    .map(([fieldPath, values]) => ({ fieldPath, distinctValues: values.size }));
   res.set('Cache-Control', 'no-store');
-  res.json({ entries });
+  res.json({ entries, conflicts });
 });
 
 app.post('/api/intelligence/evidence', requireAuth, (req, res) => {
