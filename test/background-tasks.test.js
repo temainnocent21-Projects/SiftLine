@@ -294,6 +294,46 @@ test('document processing persists in the background and stays scoped to its acc
   assert.equal(otherExport.data.documents.length, 0);
   assert.deepEqual(otherExport.data.savedWorkflows, []);
 
+  const evidenceId = crypto.randomUUID();
+  const evidenceDocId = crypto.randomUUID();
+  const evidenceDb = new Database(dbPath);
+  evidenceDb.prepare('INSERT INTO documents(id,user_id,filename,file_type,file_size,created_at) VALUES(?,?,?,?,?,?)')
+    .run(evidenceDocId, owner.userId, 'resume.txt', '.txt', 120, new Date().toISOString());
+  evidenceDb.close();
+  const evidenceCreate = await api(ownerCookie, '/api/intelligence/evidence', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fieldPath: 'experience.role', value: 'Software Developer', documentId: evidenceDocId, sourceExcerpt: 'Software Developer at Example', confidence: 0.92 }),
+  });
+  assert.equal(evidenceCreate.response.status, 201);
+  assert.equal(evidenceCreate.data.entry.reviewStatus, 'unreviewed');
+  const evidenceList = await api(ownerCookie, '/api/intelligence/evidence');
+  assert.equal(evidenceList.response.status, 200);
+  assert.equal(evidenceList.data.entries.length, 1);
+  assert.equal(evidenceList.data.entries[0].source_filename, 'resume.txt');
+  const evidenceReview = await api(ownerCookie, `/api/intelligence/evidence/${evidenceCreate.data.entry.id}/review`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'verified' }),
+  });
+  assert.equal(evidenceReview.response.status, 200);
+  assert.equal(evidenceReview.data.reviewStatus, 'verified');
+  const otherEvidence = await api(otherCookie, '/api/intelligence/evidence');
+  assert.equal(otherEvidence.response.status, 200);
+  assert.deepEqual(otherEvidence.data.entries, []);
+  const invalidEvidence = await api(ownerCookie, '/api/intelligence/evidence', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fieldPath: 'x', value: 'y', confidence: 2 }),
+  });
+  assert.equal(invalidEvidence.response.status, 400);
+  const foreignDocumentEvidence = await api(otherCookie, '/api/intelligence/evidence', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fieldPath: 'x', value: 'y', documentId: evidenceDocId }),
+  });
+  assert.equal(foreignDocumentEvidence.response.status, 404);
+
   const reportId = crypto.randomUUID();
   const reportTimestamp = new Date().toISOString();
   const reportDb = new Database(dbPath);
