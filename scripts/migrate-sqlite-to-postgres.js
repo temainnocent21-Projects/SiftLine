@@ -1,55 +1,82 @@
 'use strict';
 
 require('dotenv').config();
-const path = require('path');
-const fs = require('fs');
+const path = require('node:path');
+const fs = require('node:fs');
 const Database = require('better-sqlite3');
 const { Client } = require('pg');
 
-const sqlitePath = path.resolve(process.env.DB_PATH || path.join(process.cwd(), 'data', 'formbot.sqlite'));
 const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error('Set DATABASE_URL to the managed PostgreSQL connection string.');
+if (!databaseUrl) throw new Error('DATABASE_URL is required.');
+const sqlitePath = path.resolve(process.env.DB_PATH || path.join(process.cwd(), 'data', 'formbot.sqlite'));
+if (!fs.existsSync(sqlitePath)) throw new Error(`SQLite source database not found: ${sqlitePath}`);
 
-const sqlite = new Database(sqlitePath, { readonly: true });
+const sqlite = new Database(sqlitePath, { readonly: true, fileMustExist: true });
 const pg = new Client({
   connectionString: databaseUrl,
   ssl: process.env.PGSSL === 'false' ? false : { rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED !== 'false' },
+  connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT_MS || 10000),
+  statement_timeout: Number(process.env.PG_STATEMENT_TIMEOUT_MS || 60000),
+  application_name: 'siftline-migration',
 });
 
-async function migrateTable(table, insertSql, columns) {
-  const rows = sqlite.prepare(`SELECT ${columns.join(',')} FROM ${table}`).all();
-  if (!rows.length) return 0;
+const TABLES = [
+  'users','profiles','documents','background_tasks','usage_events','form_batch_runs',
+  'form_templates','payments','sessions','password_reset_tokens','oauth_accounts',
+  'profile_versions','application_playbooks','workspace_preferences','compatibility_events',
+  'submission_reports','evidence_entries','workspace_audit','team_members',
+  'email_verification_tokens','auth_audit','team_invitation_tokens','submission_approvals',
+  'founder_roles','founder_accounts','founder_sessions','plan_features','entitlements',
+  'feature_usage','founder_audit','support_cases','security_events','operational_events','ceo_audit'
+];
+
+function quoteIdentifier(value) {
+  if (!/^[a-z_][a-z0-9_]*$/i.test(value)) throw new Error('Unsafe SQL identifier.');
+  return '"' + value.replace(/"/g, '""') + '"';
+}
+
+async function migrateTable(table) {
+  const columns = sqlite.prepare(`PRAGMA table_info(${quoteIdentifier(table)})`).all().map((column) => column.name);
+  if (!columns.length) throw new Error(`Required SQLite table is missing: ${table}`);
+  const quoted = columns.map(quoteIdentifier);
+  const rows = sqlite.prepare(`SELECT ${quoted.join(', ')} FROM ${quoteIdentifier(table)}`).iterate();
+  const placeholders = columns.map((_, index) => '$' + (index + 1));
+  const insert = `INSERT INTO ${quoteIdentifier(table)} (${quoted.join(', ')}) VALUES (${placeholders.join(', ')}) ON CONFLICT DO NOTHING`;
+  let count = 0;
   await pg.query('BEGIN');
   try {
-    for (const row of rows) await pg.query(insertSql, columns.map((column) =>
-      ['email_verified', 'mfa_enabled'].includes(column) ? Boolean(row[column]) : row[column]));
+    for (const row of rows) {
+      const values = columns.map((column) => {
+        const value = row[column];
+        return ['email_verified', 'mfa_enabled'].includes(column) && value !== null ? Boolean(value) : value;
+      });
+      await pg.query(insert, values);
+      count++;
+    }
     await pg.query('COMMIT');
   } catch (error) {
     await pg.query('ROLLBACK');
     throw error;
   }
-  return rows.length;
+  return count;
 }
 
 (async () => {
   await pg.connect();
-  await pg.query(fs.readFileSync(path.join(process.cwd(), 'scripts', 'postgres-schema.sql'), 'utf8'));
+  const schemaPath = path.join(process.cwd(), 'scripts', 'postgres-schema.sql');
+  await pg.query(fs.readFileSync(schemaPath, 'utf8'));
   const counts = {};
-  counts.users = await migrateTable('users',
-    `INSERT INTO users(id,name,email,password_hash,plan,plan_expires_at,subscription_status,created_at,email_verified,mfa_enabled,mfa_secret)
-     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(id) DO NOTHING`,
-    ['id','name','email','password_hash','plan','plan_expires_at','subscription_status','created_at','email_verified','mfa_enabled','mfa_secret']);
-  counts.profiles = await migrateTable('profiles',
-    'INSERT INTO profiles(user_id,profile_json,updated_at) VALUES($1,$2,$3) ON CONFLICT(user_id) DO NOTHING',
-    ['user_id','profile_json','updated_at']);
-  counts.documents = await migrateTable('documents',
-    'INSERT INTO documents(id,user_id,filename,file_type,file_size,created_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING',
-    ['id','user_id','filename','file_type','file_size','created_at']);
-  console.log('Migrated rows:', counts);
-})().finally(() => {
-  sqlite.close();
-  pg.end().catch(() => {});
-}).catch((error) => {
-  console.error(error);
+  for (const table of TABLES) counts[table] = await migrateTable(table);
+  const verification = await pg.query(
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ANY($1::text[])",
+    [TABLES]
+  );
+  if (verification.rowCount !== TABLES.length) throw new Error('PostgreSQL schema verification failed: one or more application tables are missing.');
+  console.log(JSON.stringify({ status: 'migration_complete', source: sqlitePath, tables: verification.rowCount, rowsRead: counts }, null, 2));
+})().catch((error) => {
+  console.error('PostgreSQL migration failed:', error);
   process.exitCode = 1;
+}).finally(async () => {
+  sqlite.close();
+  if (pg._connected) await pg.end();
 });
