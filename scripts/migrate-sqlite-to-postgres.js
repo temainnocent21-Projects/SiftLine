@@ -55,13 +55,13 @@ async function migrateTable(table) {
       sourceCount++;
       insertedCount += result.rowCount;
     }
+    if (insertedCount !== sourceCount) {
+      throw new Error(`Conflict detected while migrating ${table}: read ${sourceCount} source rows but inserted ${insertedCount}. The target must be empty and source unique keys must be valid.`);
+    }
     await pg.query('COMMIT');
   } catch (error) {
     await pg.query('ROLLBACK');
     throw error;
-  }
-  if (insertedCount !== sourceCount) {
-    throw new Error(`Conflict detected while migrating ${table}: read ${sourceCount} source rows but inserted ${insertedCount}. The target must be empty; no rows were silently skipped.`);
   }
   return { sourceCount, insertedCount };
 }
