@@ -235,6 +235,7 @@ test('document processing persists in the background and stays scoped to its acc
   assert.equal(autoEvidence.response.status, 200);
   assert.ok(autoEvidence.data.entries.some((entry) => entry.field_path === 'email' && entry.value_text === 'jordan@example.test'));
   assert.ok(autoEvidence.data.entries.every((entry) => entry.document_id && entry.source_filename === 'profile.txt'));
+  assert.ok(autoEvidence.data.entries.every((entry) => entry.source_excerpt && 'Jordan Sample jordan@example.test'.toLowerCase().includes(entry.source_excerpt.replace(/\\s+/g, ' ').trim().toLowerCase())));
 
   const withSkill = await api(ownerCookie, '/api/profile', {
     method: 'PUT',
