@@ -2733,19 +2733,68 @@ app.post('/api/forms/submit', requireAuth, async (req, res) => {
       ORDER BY resolved_at DESC LIMIT 1`).get(req.user.id, destination);
     if (!approval) return res.status(409).json({ error: 'Production submission approval is required before this form can be submitted.' });
   }
+  let actionSent = false;
   try {
     const currentState = await pageState(job.page, job.adapter);
     if (!currentState.hasSubmit) return res.status(400).json({ error: 'No supported Submit button is visible. Complete required fields manually and check whether the website uses a custom submission control.' });
     const submit = job.adapter === 'google' ? findRoleButton(job.page, 'Submit') : job.page.locator('[data-formsift-action="submit"]').first();
     await submit.click();
+    actionSent = true;
     await job.page.waitForTimeout(1600);
     const pageText = (await job.page.locator('body').innerText()).slice(0, 7000);
     const success = /your response has been recorded|response has been submitted|thank you for submitting|application (was )?submitted|submission successful|we have received your application|thank you for your application/i.test(pageText);
+    const submittedAt = nowIso();
+    let destination = 'unknown';
+    try {
+      const parsed = new URL(job.sourceUrl || job.page.url());
+      destination = parsed.origin + parsed.pathname;
+    } catch {}
+    const report = {
+      outcome: success ? 'confirmed' : 'unverified',
+      actionSent: true,
+      confirmationDetected: success,
+      adapter: job.adapter,
+      pageTitle: String(job.title || '').slice(0, 200),
+      submittedAt,
+      note: success ? 'A submission confirmation was detected on the destination page.' : 'The submit action was sent, but SiftLine could not verify a confirmation. Check the destination or your email.',
+    };
+    const reportId = crypto.randomUUID();
+    const saveReport = db.transaction(() => {
+      db.prepare('INSERT INTO submission_reports(id,user_id,job_id,destination,report_json,created_at) VALUES(?,?,?,?,?,?)')
+        .run(reportId, req.user.id, job.id, destination, JSON.stringify(report), submittedAt);
+      db.prepare('INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)')
+        .run(crypto.randomUUID(), req.user.id, 'form_submission_' + report.outcome, JSON.stringify({ reportId, destination, adapter: job.adapter, confirmationDetected: success }), submittedAt);
+    });
+    saveReport();
     await job.browser.close().catch(() => {});
     jobs.delete(job.id);
     addUsage(req.user.id, 'form_submit');
-    res.json({ success, message: success ? 'The website displayed a submission confirmation.' : 'The submit action was sent. The website did not display a confirmation SiftLine could verify; check the destination page or your email.' });
-  } catch (error) { res.status(500).json({ error: error.message || 'Submission failed.' }); }
+    res.json({ success, reportId, report, message: report.note });
+  } catch (error) {
+    if (actionSent) {
+      const failedAt = nowIso();
+      let destination = 'unknown';
+      try {
+        const parsed = new URL(job.sourceUrl || job.page.url());
+        destination = parsed.origin + parsed.pathname;
+      } catch {}
+      const report = { outcome: 'execution_error', actionSent: true, confirmationDetected: false, adapter: job.adapter, submittedAt: failedAt, note: 'The submit action was sent, but an execution error prevented confirmation.' };
+      const reportId = crypto.randomUUID();
+      db.prepare('INSERT INTO submission_reports(id,user_id,job_id,destination,report_json,created_at) VALUES(?,?,?,?,?,?)')
+        .run(reportId, req.user.id, job.id, destination, JSON.stringify(report), failedAt);
+      db.prepare('INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)')
+        .run(crypto.randomUUID(), req.user.id, 'form_submission_execution_error', JSON.stringify({ reportId, destination, adapter: job.adapter }), failedAt);
+    }
+    res.status(500).json({ error: 'Submission could not be verified. Check the destination before attempting another submission.' });
+  }
+});
+
+app.get('/api/intelligence/reports', requireAuth, (req, res) => {
+  const reports = db.prepare('SELECT id,destination,report_json,created_at FROM submission_reports WHERE user_id=? ORDER BY created_at DESC LIMIT 50')
+    .all(req.user.id)
+    .map((row) => ({ id: row.id, destination: row.destination, report: safeJson(row.report_json, {}), createdAt: row.created_at }));
+  res.set('Cache-Control', 'no-store');
+  res.json({ reports });
 });
 
 app.post('/api/forms/close', requireAuth, async (req, res) => {
