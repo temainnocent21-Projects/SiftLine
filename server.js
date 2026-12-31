@@ -199,6 +199,19 @@ db.exec(`
     report_json TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS evidence_entries (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    document_id TEXT REFERENCES documents(id) ON DELETE SET NULL,
+    field_path TEXT NOT NULL,
+    value_text TEXT NOT NULL,
+    source_excerpt TEXT NOT NULL DEFAULT '',
+    confidence REAL,
+    review_status TEXT NOT NULL DEFAULT 'unreviewed' CHECK(review_status IN ('unreviewed', 'verified', 'corrected', 'rejected')),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_evidence_user_updated ON evidence_entries(user_id, updated_at DESC);
   CREATE TABLE IF NOT EXISTS workspace_audit (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -2787,6 +2800,53 @@ app.post('/api/forms/submit', requireAuth, async (req, res) => {
     }
     res.status(500).json({ error: 'Submission could not be verified. Check the destination before attempting another submission.' });
   }
+});
+
+app.get('/api/intelligence/evidence', requireAuth, (req, res) => {
+  const entries = db.prepare(`SELECT e.id,e.document_id,e.field_path,e.value_text,e.source_excerpt,e.confidence,e.review_status,e.created_at,e.updated_at,
+    d.filename AS source_filename FROM evidence_entries e
+    LEFT JOIN documents d ON d.id=e.document_id AND d.user_id=e.user_id
+    WHERE e.user_id=? ORDER BY e.updated_at DESC LIMIT 200`).all(req.user.id);
+  res.set('Cache-Control', 'no-store');
+  res.json({ entries });
+});
+
+app.post('/api/intelligence/evidence', requireAuth, (req, res) => {
+  const fieldPath = String(req.body.fieldPath || '').trim().slice(0, 200);
+  const valueText = String(req.body.value || '').trim().slice(0, 4000);
+  const sourceExcerpt = String(req.body.sourceExcerpt || '').trim().slice(0, 2000);
+  const documentId = req.body.documentId ? String(req.body.documentId).slice(0, 100) : null;
+  const confidence = req.body.confidence == null ? null : Number(req.body.confidence);
+  if (!fieldPath || !valueText) return res.status(400).json({ error: 'fieldPath and value are required.' });
+  if (confidence !== null && (!Number.isFinite(confidence) || confidence < 0 || confidence > 1)) {
+    return res.status(400).json({ error: 'confidence must be a number between 0 and 1.' });
+  }
+  if (documentId && !db.prepare('SELECT id FROM documents WHERE id=? AND user_id=?').get(documentId, req.user.id)) {
+    return res.status(404).json({ error: 'Source document not found.' });
+  }
+  const id = crypto.randomUUID();
+  const timestamp = nowIso();
+  db.prepare(`INSERT INTO evidence_entries(id,user_id,document_id,field_path,value_text,source_excerpt,confidence,review_status,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,'unreviewed',?,?)`)
+    .run(id, req.user.id, documentId, fieldPath, valueText, sourceExcerpt, confidence, timestamp, timestamp);
+  db.prepare('INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)')
+    .run(crypto.randomUUID(), req.user.id, 'evidence_created', JSON.stringify({ evidenceId: id, fieldPath, hasSourceDocument: Boolean(documentId) }), timestamp);
+  res.status(201).set('Cache-Control', 'no-store').json({ entry: { id, documentId, fieldPath, value: valueText, sourceExcerpt, confidence, reviewStatus: 'unreviewed', createdAt: timestamp, updatedAt: timestamp } });
+});
+
+app.patch('/api/intelligence/evidence/:id/review', requireAuth, (req, res) => {
+  const status = String(req.body.status || '');
+  if (!['verified', 'corrected', 'rejected'].includes(status)) {
+    return res.status(400).json({ error: 'status must be verified, corrected, or rejected.' });
+  }
+  const timestamp = nowIso();
+  const result = db.prepare('UPDATE evidence_entries SET review_status=?,updated_at=? WHERE id=? AND user_id=?')
+    .run(status, timestamp, String(req.params.id || ''), req.user.id);
+  if (!result.changes) return res.status(404).json({ error: 'Evidence entry not found.' });
+  db.prepare('INSERT INTO workspace_audit(id,user_id,action,details_json,created_at) VALUES(?,?,?,?,?)')
+    .run(crypto.randomUUID(), req.user.id, 'evidence_reviewed', JSON.stringify({ evidenceId: req.params.id, status }), timestamp);
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, id: req.params.id, reviewStatus: status, updatedAt: timestamp });
 });
 
 app.get('/api/intelligence/reports', requireAuth, (req, res) => {
