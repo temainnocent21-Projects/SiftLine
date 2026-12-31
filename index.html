@@ -812,7 +812,17 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => 
 function toast(message) { const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),3600); }
 function notice(id,message,type='info') { const el=$('#'+id); if(!el)return; el.textContent=message; el.className=`notice show ${type}`; }
 function clearNotice(id){const el=$('#'+id);if(el)el.className='notice';}
-async function api(url, options={}) { const config={...options,headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),...(options.headers||{})}}; const response=await fetch(url,config); const data=await response.json().catch(()=>({})); if(!response.ok){const error=new Error(data.error||`Request failed (${response.status})`);error.status=response.status;error.data=data;throw error;}return data; }
+async function api(url, options={}) {
+  const config={...options,headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),...(options.headers||{})}};
+  if(['POST','PUT','PATCH','DELETE'].includes(String(config.method||'GET').toUpperCase())) {
+    const tokenResponse=await fetch('/api/csrf-token',{cache:'no-store'});
+    const tokenData=await tokenResponse.json().catch(()=>({}));
+    if(!tokenResponse.ok||!tokenData.csrfToken) throw new Error('Could not establish a secure request token. Please reload and try again.');
+    config.headers['X-CSRF-Token']=tokenData.csrfToken;
+  }
+  const response=await fetch(url,config); const data=await response.json().catch(()=>({}));
+  if(!response.ok){const error=new Error(data.error||`Request failed (${response.status})`);error.status=response.status;error.data=data;throw error;}return data;
+}
 function showAuth(mode='login') {
   state.authMode=mode;
   const isRegister=mode==='register',isForgot=mode==='forgot',isReset=mode==='reset',isMfa=mode==='mfa';
@@ -1389,7 +1399,14 @@ $('#land-year').textContent=new Date().getFullYear();
 function initLandingMotion(){const revealItems=document.querySelectorAll('.reveal');if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver'in window)){revealItems.forEach(item=>item.classList.add('in-view'));return;}document.documentElement.classList.add('motion-ready');const observer=new IntersectionObserver((entries,instance)=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('in-view');instance.unobserve(entry.target);}});},{threshold:.12,rootMargin:'0px 0px -35px 0px'});revealItems.forEach(item=>observer.observe(item));}
 async function loadLandingPlans(){try{const {plans,proPrice,currency,paymentConfigured}=await api('/api/billing/plans');for(const id of ['free','pro','business']){const plan=plans.find(item=>item.id===id);if(!plan)continue;const runs=$(`#land-${id}-runs`);const docs=$(`#land-${id}-docs`);if(runs)runs.textContent=Number(plan.monthlyRuns).toLocaleString();if(docs)docs.textContent=Number(plan.monthlyDocuments).toLocaleString();}const billingAnswer=[...document.querySelectorAll('.land-faq details')].find(item=>item.querySelector('summary')?.textContent.includes('paid plans'))?.querySelector('p');if(paymentConfigured){$('#land-pro-price').innerHTML=`${escapeHtml(currency)} ${Number(proPrice).toLocaleString()} <small>/ 30 days</small>`;$('#land-pro-cta').disabled=false;$('#land-pro-cta').textContent='Sign in to view upgrade';$('#land-payment-note').textContent='Checkout is configured. Pro access is activated only after server-side payment verification.';if(billingAnswer)billingAnswer.textContent='Pro checkout is configured for this deployment. Payment is confirmed by the server before paid access is granted.';}else{$('#land-pro-price').textContent='Not available yet';$('#land-pro-cta').disabled=true;$('#land-pro-cta').textContent='Paid checkout unavailable';$('#land-payment-note').textContent='Paid checkout is not configured in this deployment. No payment will be accepted.';if(billingAnswer)billingAnswer.textContent='The app enforces its plan limits, but paid checkout is not configured in this deployment. No payment will be accepted.';}}catch(error){$('#land-pro-price').textContent='Price unavailable';$('#land-pro-cta').disabled=true;$('#land-payment-note').textContent=`Could not load plan configuration: ${error.message}`;}}
 async function ceoApi(route,options={}){
-  const response=await fetch(route,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+  const config={...options,headers:{'Content-Type':'application/json',...(options.headers||{})}};
+  if(['POST','PUT','PATCH','DELETE'].includes(String(config.method||'GET').toUpperCase())) {
+    const tokenResponse=await fetch('/api/ceo/csrf-token',{cache:'no-store'});
+    const tokenData=await tokenResponse.json().catch(()=>({}));
+    if(!tokenResponse.ok||!tokenData.csrfToken) throw new Error('Could not establish a secure CEO request token. Please reload and try again.');
+    config.headers['X-CSRF-Token']=tokenData.csrfToken;
+  }
+  const response=await fetch(route,config);
   const data=await response.json().catch(()=>({}));
   if(!response.ok){const error=new Error(data.error||`CEO request failed (${response.status})`);error.status=response.status;throw error;}
   return data;
