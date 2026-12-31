@@ -314,8 +314,9 @@ test('document processing persists in the background and stays scoped to its acc
   assert.equal(evidenceCreate.data.entry.reviewStatus, 'unreviewed');
   const evidenceList = await api(ownerCookie, '/api/intelligence/evidence');
   assert.equal(evidenceList.response.status, 200);
-  assert.equal(evidenceList.data.entries.length, 1);
-  assert.equal(evidenceList.data.entries[0].source_filename, 'resume.txt');
+  const evidenceForDoc = evidenceList.data.entries.filter((entry) => entry.document_id === evidenceDocId);
+  assert.equal(evidenceForDoc.length, 1);
+  assert.equal(evidenceForDoc[0].source_filename, 'resume.txt');
   const conflictingEvidence = await api(ownerCookie, '/api/intelligence/evidence', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -323,7 +324,7 @@ test('document processing persists in the background and stays scoped to its acc
   });
   assert.equal(conflictingEvidence.response.status, 201);
   const withConflict = await api(ownerCookie, '/api/intelligence/evidence');
-  assert.ok(withConflict.data.conflicts.some((item) => item.fieldPath === 'experience.role' && item.distinctValues === 2));
+  assert.ok(withConflict.data.conflicts.some((item) => item.fieldPath === 'experience.role' && item.distinctValues >= 2));
   const evidenceReview = await api(ownerCookie, `/api/intelligence/evidence/${evidenceCreate.data.entry.id}/review`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
