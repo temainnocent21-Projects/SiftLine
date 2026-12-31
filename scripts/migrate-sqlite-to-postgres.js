@@ -42,7 +42,8 @@ async function migrateTable(table) {
   const rows = sqlite.prepare(`SELECT ${quoted.join(', ')} FROM ${quoteIdentifier(table)}`).iterate();
   const placeholders = columns.map((_, index) => '$' + (index + 1));
   const insert = `INSERT INTO ${quoteIdentifier(table)} (${quoted.join(', ')}) VALUES (${placeholders.join(', ')}) ON CONFLICT DO NOTHING`;
-  let count = 0;
+  let sourceCount = 0;
+  let insertedCount = 0;
   await pg.query('BEGIN');
   try {
     for (const row of rows) {
@@ -50,28 +51,49 @@ async function migrateTable(table) {
         const value = row[column];
         return ['email_verified', 'mfa_enabled'].includes(column) && value !== null ? Boolean(value) : value;
       });
-      await pg.query(insert, values);
-      count++;
+      const result = await pg.query(insert, values);
+      sourceCount++;
+      insertedCount += result.rowCount;
     }
     await pg.query('COMMIT');
   } catch (error) {
     await pg.query('ROLLBACK');
     throw error;
   }
-  return count;
+  if (insertedCount !== sourceCount) {
+    throw new Error(`Conflict detected while migrating ${table}: read ${sourceCount} source rows but inserted ${insertedCount}. The target must be empty; no rows were silently skipped.`);
+  }
+  return { sourceCount, insertedCount };
 }
+
+let connected = false;
 
 (async () => {
   await pg.connect();
+  connected = true;
   const schemaPath = path.join(process.cwd(), 'scripts', 'postgres-schema.sql');
   await pg.query(fs.readFileSync(schemaPath, 'utf8'));
+  // This is a one-time cutover importer, not an upsert/synchronization tool.
+  // Refuse a non-empty destination before writing anything so retries cannot
+  // silently mix old target data with a partial import.
+  const existing = await pg.query(
+    `SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ANY($1::text[])`,
+    [TABLES]
+  );
+  if (existing.rowCount !== TABLES.length) throw new Error('PostgreSQL schema verification failed: one or more application tables are missing.');
+  for (const table of TABLES) {
+    const result = await pg.query(`SELECT COUNT(*)::bigint AS count FROM ${quoteIdentifier(table)}`);
+    if (Number(result.rows[0].count) !== 0) {
+      throw new Error(`Refusing migration: PostgreSQL table ${table} is not empty. Use a fresh target database or reconcile it manually before retrying.`);
+    }
+  }
   const counts = {};
   for (const table of TABLES) {
     counts[table] = await migrateTable(table);
     const destination = await pg.query(`SELECT COUNT(*)::bigint AS count FROM ${quoteIdentifier(table)}`);
     const destinationCount = Number(destination.rows[0].count);
-    if (destinationCount !== counts[table]) {
-      throw new Error(`Row-count mismatch for ${table}: source read ${counts[table]}, destination contains ${destinationCount}. Check for pre-existing or conflicting target data.`);
+    if (destinationCount !== counts[table].sourceCount) {
+      throw new Error(`Row-count mismatch for ${table}: source read ${counts[table].sourceCount}, destination contains ${destinationCount}.`);
     }
   }
   const verification = await pg.query(
@@ -85,5 +107,5 @@ async function migrateTable(table) {
   process.exitCode = 1;
 }).finally(async () => {
   sqlite.close();
-  if (pg._connected) await pg.end();
+  if (connected) await pg.end();
 });
