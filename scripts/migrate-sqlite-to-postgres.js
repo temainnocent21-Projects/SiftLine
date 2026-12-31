@@ -66,7 +66,14 @@ async function migrateTable(table) {
   const schemaPath = path.join(process.cwd(), 'scripts', 'postgres-schema.sql');
   await pg.query(fs.readFileSync(schemaPath, 'utf8'));
   const counts = {};
-  for (const table of TABLES) counts[table] = await migrateTable(table);
+  for (const table of TABLES) {
+    counts[table] = await migrateTable(table);
+    const destination = await pg.query(`SELECT COUNT(*)::bigint AS count FROM ${quoteIdentifier(table)}`);
+    const destinationCount = Number(destination.rows[0].count);
+    if (destinationCount !== counts[table]) {
+      throw new Error(`Row-count mismatch for ${table}: source read ${counts[table]}, destination contains ${destinationCount}. Check for pre-existing or conflicting target data.`);
+    }
+  }
   const verification = await pg.query(
     "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ANY($1::text[])",
     [TABLES]
