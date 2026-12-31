@@ -26,7 +26,7 @@ Configure:
 6. Compare source and destination row counts for every table, then test representative user, document, evidence, task, approval, billing and audit records.
 7. Keep SQLite unchanged until a separately tested cutover and rollback plan is approved.
 
-The migration is repeatable for rows with stable primary keys: it uses `ON CONFLICT DO NOTHING`. It does not delete source records or overwrite existing PostgreSQL rows. Run it during a maintenance window or against a quiesced SQLite source to avoid missing writes made during the copy.
+The migration preserves source records and uses `ON CONFLICT DO NOTHING` for stable primary keys. After each table copy it verifies source rows read against the destination row count; pre-existing or conflicting target data causes a hard failure rather than being silently accepted. If a migration partially completed, inspect the destination and reconcile it before rerunning. Run it during a maintenance window or against a quiesced SQLite source to avoid missing writes made during the copy.
 
 ## Required application refactor before production cutover
 
