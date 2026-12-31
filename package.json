@@ -14,7 +14,8 @@
     "test": "node --test",
     "check": "node --check server.js",
     "backup": "node scripts/backup-sqlite.js",
-    "migrate:postgres": "node scripts/migrate-sqlite-to-postgres.js"
+    "migrate:postgres": "node scripts/migrate-sqlite-to-postgres.js",
+    "db:verify": "node scripts/check-postgres.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
