@@ -899,9 +899,9 @@ async function loadEvidenceLedger(){
   if(!list||!state.user)return;
   list.innerHTML='<div class="empty-small">Loading evidence records…</div>';
   try{
-    const [result,documents]=await Promise.all([api('/api/intelligence/evidence'),api('/api/documents')]);
+    const result=await api('/api/intelligence/evidence');
     const current=documentSelect.value;
-    documentSelect.innerHTML='<option value="">No linked document</option>'+(documents.documents||[]).map(doc=>'<option value="'+escapeHtml(doc.id)+'">'+escapeHtml(doc.filename)+'</option>').join('');
+    documentSelect.innerHTML='<option value="">No linked document</option>'+(state.documents||[]).map(doc=>'<option value="'+escapeHtml(doc.id)+'">'+escapeHtml(doc.filename)+'</option>').join('');
     if(current)documentSelect.value=current;
     const entries=result.entries||[];
     list.innerHTML=entries.length?entries.map(entry=>{
