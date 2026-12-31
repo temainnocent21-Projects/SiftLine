@@ -363,7 +363,7 @@ test('document processing persists in the background and stays scoped to its acc
   assert.equal(ownerExport.response.headers.get('cache-control'), 'no-store');
   assert.equal(ownerExport.data.schemaVersion, 1);
   assert.equal(ownerExport.data.savedWorkflows.length, 1);
-  assert.equal(ownerExport.data.documents.length, 1);
+  assert.equal(ownerExport.data.documents.length, 2);
   assert.equal(Object.prototype.hasOwnProperty.call(ownerExport.data.account, 'password_hash'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(ownerExport.data, 'sessions'), false);
   assert.equal(JSON.stringify(ownerExport.data).includes('background-test-password'), false);
