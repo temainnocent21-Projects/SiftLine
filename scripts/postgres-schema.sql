@@ -344,11 +344,17 @@ DROP TRIGGER IF EXISTS ceo_audit_no_delete ON ceo_audit;
 CREATE TRIGGER ceo_audit_no_delete BEFORE DELETE ON ceo_audit
 FOR EACH ROW EXECUTE FUNCTION prevent_ceo_audit_mutation();
 
+-- Session expiry values are Unix epoch milliseconds (13 digits), so PostgreSQL INTEGER is insufficient.
+ALTER TABLE sessions ALTER COLUMN expire TYPE BIGINT USING expire::BIGINT;
+ALTER TABLE founder_sessions ALTER COLUMN expire TYPE BIGINT USING expire::BIGINT;
+
 CREATE TABLE IF NOT EXISTS schema_migrations (
   version TEXT PRIMARY KEY,
   applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-INSERT INTO schema_migrations(version) VALUES ('001_complete_application_schema')
+INSERT INTO schema_migrations(version) VALUES
+  ('001_complete_application_schema'),
+  ('002_session_expiry_bigint')
 ON CONFLICT (version) DO NOTHING;
 
 COMMIT;
