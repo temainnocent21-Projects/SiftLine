@@ -42,3 +42,16 @@ The migration preserves source records and uses `ON CONFLICT DO NOTHING` for sta
 ## Rollback
 
 Do not dual-write or switch traffic until data parity and application integration tests pass. Preserve a read-only SQLite snapshot and a documented maintenance-window rollback procedure. A rollback must account for writes made after cutover; simply pointing the app back at an old SQLite file would lose those writes.
+
+
+## PostgreSQL-backed authentication sessions (incremental rollout)
+
+The application now supports storing both ordinary user sessions and founder/CEO sessions in PostgreSQL while the rest of the application database remains on SQLite. This is an incremental migration step, not a complete authentication-database cutover.
+
+1. Apply `scripts/postgres-schema.sql` to the target PostgreSQL database and verify it with `npm run db:verify`.
+2. Back up the SQLite database before changing session storage.
+3. Set `DATABASE_URL` to the PostgreSQL connection string and set `SESSION_STORE_BACKEND=postgres`. The default remains `sqlite` until this is explicitly enabled.
+4. Configure TLS according to your provider. By default the PostgreSQL pool verifies certificates; set `PGSSL=false` only for a trusted local database, or `PGSSL_REJECT_UNAUTHORIZED=false` only when your provider requires a custom certificate arrangement.
+5. The PostgreSQL store writes user sessions to `sessions` and founder/CEO sessions to `founder_sessions`. It uses parameterized statements, table-name allowlisting, expiry checks, and periodic cleanup.
+
+Changing session storage does not migrate existing active SQLite sessions. Users and founders should be expected to sign in again after the switch. Do not enable this setting before the PostgreSQL schema is applied and connectivity has been tested. User records, password verification, MFA, OAuth account links, password reset tokens, and authorization lookups still use SQLite and are not yet PostgreSQL-backed.
