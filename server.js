@@ -496,17 +496,41 @@ app.use(session({
 const configuredAppOrigin = (() => {
   try { return new URL(APP_URL).origin; } catch { return ''; }
 })();
-app.use('/api', (req, res, next) => {
+function issueCsrfToken(req, res) {
+  if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+  res.set('Cache-Control', 'no-store').json({ csrfToken: req.session.csrfToken });
+}
+
+function csrfProtection(req, res, next) {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
-  if (req.path === '/billing/webhook') return next(); // server-to-server signed webhook
-  const origin = req.get('origin');
-  if (!origin) return next();
-  let requestOrigin;
-  try { requestOrigin = new URL(origin).origin; } catch { requestOrigin = ''; }
-  if (!configuredAppOrigin || requestOrigin !== configuredAppOrigin) {
-    return res.status(403).json({ error: 'This request origin is not allowed.', code: 'ORIGIN_NOT_ALLOWED' });
+  const supplied = req.get('x-csrf-token') || '';
+  const expected = req.session && req.session.csrfToken;
+  if (typeof expected !== 'string' || !supplied || supplied.length !== expected.length) {
+    return res.status(403).json({ error: 'A valid CSRF token is required.', code: 'CSRF_TOKEN_INVALID' });
+  }
+  const suppliedBuffer = Buffer.from(supplied);
+  const expectedBuffer = Buffer.from(expected);
+  if (suppliedBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)) {
+    return res.status(403).json({ error: 'A valid CSRF token is required.', code: 'CSRF_TOKEN_INVALID' });
   }
   next();
+}
+
+app.get('/api/csrf-token', issueCsrfToken);
+app.use('/api', (req, res, next) => {
+  if (req.path === '/billing/webhook') return next(); // server-to-server signed webhook
+  if (req.path === '/ceo' || req.path.startsWith('/ceo/')) return next(); // CEO uses its own session and token
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    const origin = req.get('origin');
+    if (origin) {
+      let requestOrigin;
+      try { requestOrigin = new URL(origin).origin; } catch { requestOrigin = ''; }
+      if (!configuredAppOrigin || requestOrigin !== configuredAppOrigin) {
+        return res.status(403).json({ error: 'This request origin is not allowed.', code: 'ORIGIN_NOT_ALLOWED' });
+      }
+    }
+  }
+  csrfProtection(req, res, next);
 });
 
 class FounderSessionStore extends session.Store {
@@ -3175,7 +3199,8 @@ app.delete('/api/account', requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
-app.use('/api/ceo', ceoSessionMiddleware);
+app.get('/api/ceo/csrf-token', ceoSessionMiddleware, issueCsrfToken);
+app.use('/api/ceo', ceoSessionMiddleware, csrfProtection);
 
 function requireFounder(req, res, next) {
   const founderId = req.session?.founderId;
