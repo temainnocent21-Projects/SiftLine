@@ -461,6 +461,28 @@ app.use(session({
   },
 }));
 
+/*
+ * Reject cross-origin browser mutations before they reach authenticated routes.
+ * Requests without Origin remain available to non-browser API clients; browser
+ * cookies are additionally protected by SameSite=Lax. Configure APP_URL to the
+ * canonical public origin in production.
+ */
+const configuredAppOrigin = (() => {
+  try { return new URL(APP_URL).origin; } catch { return ''; }
+})();
+app.use('/api', (req, res, next) => {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+  if (req.path === '/billing/webhook') return next(); // server-to-server signed webhook
+  const origin = req.get('origin');
+  if (!origin) return next();
+  let requestOrigin;
+  try { requestOrigin = new URL(origin).origin; } catch { requestOrigin = ''; }
+  if (!configuredAppOrigin || requestOrigin !== configuredAppOrigin) {
+    return res.status(403).json({ error: 'This request origin is not allowed.', code: 'ORIGIN_NOT_ALLOWED' });
+  }
+  next();
+});
+
 class FounderSessionStore extends session.Store {
   get(sid, callback) {
     try {
