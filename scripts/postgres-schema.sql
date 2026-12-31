@@ -326,6 +326,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_secret TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_reason TEXT;
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_founder_accounts_email_lower ON founder_accounts (LOWER(email));
+
 CREATE OR REPLACE FUNCTION prevent_ceo_audit_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
