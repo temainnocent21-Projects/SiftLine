@@ -89,7 +89,7 @@ BEGIN;
   CREATE TABLE IF NOT EXISTS sessions (
     sid TEXT PRIMARY KEY,
     sess TEXT NOT NULL,
-    expire INTEGER NOT NULL
+    expire BIGINT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS password_reset_tokens (
     token_hash TEXT PRIMARY KEY,
@@ -231,7 +231,7 @@ BEGIN;
   CREATE TABLE IF NOT EXISTS founder_sessions (
     sid TEXT PRIMARY KEY,
     sess TEXT NOT NULL,
-    expire INTEGER NOT NULL
+    expire BIGINT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_founder_sessions_expire ON founder_sessions(expire);
 
