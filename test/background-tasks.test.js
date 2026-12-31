@@ -293,6 +293,25 @@ test('document processing persists in the background and stays scoped to its acc
   const otherExport = await api(otherCookie, '/api/account/export');
   assert.equal(otherExport.data.documents.length, 0);
   assert.deepEqual(otherExport.data.savedWorkflows, []);
+
+  const reportId = crypto.randomUUID();
+  const reportTimestamp = new Date().toISOString();
+  const reportDb = new Database(dbPath);
+  reportDb.prepare('INSERT INTO submission_reports(id,user_id,job_id,destination,report_json,created_at) VALUES(?,?,?,?,?,?)')
+    .run(reportId, owner.userId, 'completed-job', 'https://example.com/application', JSON.stringify({
+      outcome: 'confirmed', actionSent: true, confirmationDetected: true, adapter: 'web', submittedAt: reportTimestamp,
+    }), reportTimestamp);
+  reportDb.close();
+  const ownerReports = await api(ownerCookie, '/api/intelligence/reports');
+  assert.equal(ownerReports.response.status, 200);
+  assert.equal(ownerReports.response.headers.get('cache-control'), 'no-store');
+  assert.equal(ownerReports.data.reports.length, 1);
+  assert.equal(ownerReports.data.reports[0].id, reportId);
+  assert.equal(ownerReports.data.reports[0].report.outcome, 'confirmed');
+  const otherReports = await api(otherCookie, '/api/intelligence/reports');
+  assert.equal(otherReports.response.status, 200);
+  assert.deepEqual(otherReports.data.reports, []);
+
   const crossAccountDelete = await api(otherCookie, `/api/form-templates/${workflowId}`, { method: 'DELETE' });
   assert.equal(crossAccountDelete.response.status, 404);
   const useWorkflow = await api(ownerCookie, `/api/form-templates/${workflowId}/use`, { method: 'POST', body: JSON.stringify({}) });
