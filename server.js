@@ -13,6 +13,8 @@ const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const Database = require('better-sqlite3');
+const { Pool } = require('pg');
+const PostgresSessionStore = require('./lib/postgres-session-store');
 const { chromium } = require('playwright');
 const { OpenAI } = require('openai');
 const { parse: parseCsv } = require('csv-parse/sync');
@@ -28,6 +30,17 @@ const DB_PATH = path.resolve(process.env.DB_PATH || path.join(DATA_DIR, 'formbot
 const SESSION_SECRET = process.env.SESSION_SECRET || '';
 const CEO_SESSION_SECRET = process.env.CEO_SESSION_SECRET || SESSION_SECRET || 'local-ceo-development-only-change-this-secret';
 const CEO_COOKIE_NAME = process.env.CEO_COOKIE_NAME || 'siftline_ceo.sid';
+const SESSION_STORE_BACKEND = String(process.env.SESSION_STORE_BACKEND || 'sqlite').trim().toLowerCase();
+if (!['sqlite', 'postgres'].includes(SESSION_STORE_BACKEND)) throw new Error('SESSION_STORE_BACKEND must be sqlite or postgres.');
+if (SESSION_STORE_BACKEND === 'postgres' && !process.env.DATABASE_URL) throw new Error('DATABASE_URL is required when SESSION_STORE_BACKEND=postgres.');
+const postgresPool = SESSION_STORE_BACKEND === 'postgres' ? new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.PGSSL === 'false' ? false : { rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED !== 'false' },
+  max: Number(process.env.PG_POOL_MAX || 10),
+  idleTimeoutMillis: Number(process.env.PG_IDLE_TIMEOUT_MS || 30000),
+  connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT_MS || 10000),
+  application_name: 'siftline-session-store'
+}) : null;
 const APP_URL = (process.env.APP_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const MAX_DOCUMENT_CHARS = 90000;
 const MAX_FORM_BATCH_ROWS = 500;
@@ -463,7 +476,7 @@ app.use(express.json({ limit: '1mb', verify: (req, _res, buffer) => { req.rawBod
 app.use(session({
   name: 'siftline.sid',
   secret: SESSION_SECRET || 'local-development-only-change-this-secret',
-  store: new SQLiteSessionStore(),
+  store: postgresPool ? new PostgresSessionStore(postgresPool, { table: 'sessions', defaultTtlMs: 7 * 24 * 60 * 60 * 1000 }) : new SQLiteSessionStore(),
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -523,7 +536,7 @@ class FounderSessionStore extends session.Store {
 const ceoSessionMiddleware = session({
   name: CEO_COOKIE_NAME,
   secret: CEO_SESSION_SECRET,
-  store: new FounderSessionStore(),
+  store: postgresPool ? new PostgresSessionStore(postgresPool, { table: 'founder_sessions', defaultTtlMs: 12 * 60 * 60 * 1000 }) : new FounderSessionStore(),
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -3496,7 +3509,15 @@ setInterval(async () => {
     if (job.createdAt < cutoff) { await job.browser.close().catch(() => {}); jobs.delete(id); }
   }
   cleanupExpiredFormBatches();
-  db.prepare('DELETE FROM sessions WHERE expire < ?').run(Date.now());
+  if (postgresPool) {
+    Promise.all([
+      new PostgresSessionStore(postgresPool, { table: 'sessions' }).pruneExpired(),
+      new PostgresSessionStore(postgresPool, { table: 'founder_sessions' }).pruneExpired()
+    ]).catch((error) => console.error('PostgreSQL session cleanup failed:', error.name));
+  } else {
+    db.prepare('DELETE FROM sessions WHERE expire < ?').run(Date.now());
+    db.prepare('DELETE FROM founder_sessions WHERE expire < ?').run(Date.now());
+  }
   applyRetentionPolicies();
 }, 5 * 60 * 1000).unref();
 
