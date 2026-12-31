@@ -31,9 +31,59 @@ const required = [
     );
     const found = new Set(result.rows.map((row) => row.table_name));
     const missing = required.filter((name) => !found.has(name));
-    const probe = await client.query('SELECT current_database() AS database, current_user AS role, NOW() AS server_time');
     if (missing.length) throw new Error('Missing application tables: ' + missing.join(', '));
-    console.log(JSON.stringify({ status: 'connected', schema: 'complete', tables: found.size, verified: ['connection', '34 application tables', 'boolean auth columns', 'case-insensitive email indexes', 'immutable CEO audit triggers', 'schema migration marker'], database: probe.rows[0].database, role: probe.rows[0].role, serverTime: probe.rows[0].server_time }, null, 2));
+
+    const columns = await client.query(
+      `SELECT column_name, data_type FROM information_schema.columns
+       WHERE table_schema = current_schema() AND table_name = 'users'
+         AND column_name = ANY($1::text[])`,
+      [['email_verified', 'mfa_enabled']]
+    );
+    const booleanColumns = new Set(columns.rows.filter((row) => row.data_type === 'boolean').map((row) => row.column_name));
+    const missingBooleanColumns = ['email_verified', 'mfa_enabled'].filter((name) => !booleanColumns.has(name));
+    if (missingBooleanColumns.length) {
+      throw new Error('Expected PostgreSQL BOOLEAN columns are missing or have the wrong type: ' + missingBooleanColumns.join(', '));
+    }
+
+    const indexes = await client.query(
+      `SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()
+       AND indexname = ANY($1::text[])`,
+      [['idx_users_email_lower', 'idx_founder_accounts_email_lower']]
+    );
+    const foundIndexes = new Set(indexes.rows.map((row) => row.indexname));
+    const missingIndexes = ['idx_users_email_lower', 'idx_founder_accounts_email_lower'].filter((name) => !foundIndexes.has(name));
+    if (missingIndexes.length) throw new Error('Missing case-insensitive uniqueness indexes: ' + missingIndexes.join(', '));
+
+    const auditTriggers = await client.query(
+      `SELECT tgname FROM pg_trigger
+       WHERE tgrelid = 'ceo_audit'::regclass AND NOT tgisinternal
+         AND tgname = ANY($1::text[])`,
+      [['ceo_audit_no_update', 'ceo_audit_no_delete']]
+    );
+    const foundTriggers = new Set(auditTriggers.rows.map((row) => row.tgname));
+    const missingTriggers = ['ceo_audit_no_update', 'ceo_audit_no_delete'].filter((name) => !foundTriggers.has(name));
+    if (missingTriggers.length) throw new Error('Missing immutable CEO audit triggers: ' + missingTriggers.join(', '));
+
+    const migration = await client.query('SELECT 1 FROM schema_migrations WHERE version = $1', ['001_complete_application_schema']);
+    if (migration.rowCount !== 1) throw new Error('Required schema migration marker is missing.');
+
+    const probe = await client.query('SELECT current_database() AS database, current_user AS role, NOW() AS server_time');
+    console.log(JSON.stringify({
+      status: 'connected',
+      schema: 'complete',
+      tables: found.size,
+      verified: [
+        'database connection',
+        '34 application tables',
+        'BOOLEAN authentication columns',
+        'case-insensitive email indexes',
+        'immutable CEO audit triggers',
+        'schema migration marker'
+      ],
+      database: probe.rows[0].database,
+      role: probe.rows[0].role,
+      serverTime: probe.rows[0].server_time
+    }, null, 2));
   } finally {
     await client.end();
   }
